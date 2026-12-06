@@ -1,82 +1,133 @@
-# 🌍 Observatório de Plantios Ilícitos no Brasil: 
+# 🌍 Observatório de Plantios Ilícitos no Brasil
 
-> **Uma iniciativa do Núcleo de Estudos de Violência, Direitos Humanos e Políticas Públicas sobre Drogas (NEVIDH)** > *Programa de Pós-Graduação em Ciências Sociais (PPGCS) — Universidade Federal de Juiz de Fora (UFJF)*
+> **Uma iniciativa do Núcleo de Estudos de Violência, Direitos Humanos e Políticas Públicas sobre Drogas (NEVIDH)**
+> *Programa de Pós-Graduação em Ciências Sociais (PPGCSO) — Universidade Federal de Juiz de Fora (UFJF)*
 
 ---
 
 ## 📌 Sobre o Projeto
 
-Este repositório sedia a infraestrutura tecnológica e metodológica do **Centro Informacional Georreferenciado**, o núcleo duro do nosso Observatório de Pesquisa. Este sistema foi desenvolvido para atuar como um **repositório científico vivo**, cujo objetivo é mapear, catalogar e espacializar o fenômeno dos plantios ilícitos no território brasileiro (com foco na cannabis), as dinâmicas de sua erradicação e a simbiose complexa com os processos institucionais de criminalização.
+Este repositório sedia a infraestrutura tecnológica e metodológica do **Centro Informacional Georreferenciado**, o núcleo duro do nosso Observatório de Pesquisa. O sistema foi desenvolvido para atuar como um **repositório científico vivo**, cujo objetivo é mapear, catalogar e espacializar o fenômeno dos plantios ilícitos no território brasileiro (com foco na cannabis), as dinâmicas de sua erradicação e a relação com os processos institucionais de criminalização.
 
-A plataforma rompe com a lógica de dados estáticos ou relatórios lineares em PDF. Aqui, a cartografia digital atua como a interface principal de difusão científica, integrando em um único ecossistema geoespacial:
-1. **Dados Policiais Qualitativos e Quantificados:** O histórico de operações, volumes erradicados e forças envolvidas.
-2. **Literatura Científica Territorializada:** Artigos, teses, dissertações e notas técnicas produzidas pelo NEVIDH/UFJF indexados diretamente nos palcos geográficos dos fenômenos.
+A plataforma rompe com a lógica de dados estáticos ou relatórios lineares em PDF. Aqui, a cartografia digital atua como a interface principal de difusão científica, com dois produtos:
+
+1. **Atlas (`index.html`):** mapa das ocorrências noticiadas de erradicação, com data, agência, quantidade de pés, armamento, resumo e link para a fonte documental de cada registro.
+2. **Dashboard (`dashboard.html`):** estatística descritiva e inferencial das mesmas ocorrências (séries anuais, comparação entre UFs e regiões, porte das ocorrências).
+
+A integração da literatura científica do NEVIDH/UFJF aos lugares do mapa está em desenvolvimento.
 
 ---
 
-## 🛠️ Engenharia de Dados & Arquitetura Cartográfica
+## 🛠️ Como o Atlas é construído
 
-Para modelar a complexidade do cenário de segurança pública e a geografia do crime no Brasil (especialmente os desafios logísticos da região Amazônica e do Polígono da Maconha), o script automatizado em Python processa o banco de dados através de **quatro motores especializados de renderização**:
-[ Base de Dados Consolidada ]
-                             │
-     ┌───────────────────────┼───────────────────────┬───────────────────────┐
-     ▼                       ▼                       ▼                       ▼
+O script `gerador_mapa.py` lê as bases, harmoniza nomes de municípios e UFs, atribui coordenadas e grava o `index.html`. As decisões que dependem de leitura humana da matéria ficam em **listas curadas** (CSVs editáveis em planilha), nunca em busca automática por palavras no texto.
 
-     [ 1. Motor de Terra ]   [ 2. Motor de TI ]     [ 3. Motor de Rios ]    [ 4. Motor de Incerteza ]
-Pontos e densidades     Zonas de Proteção      Vetores de Fluxo        Zonas Limítrofes
-(MarkerCluster / Terra) (Polígonos da FUNAI)   (Linhas Fluviais ANA)   (Buffers de Aproximação)
+```
+[ dados_antigos.csv + dados_novos.csv + dados_complementares.csv ]
+                              │
+              correções de registro, eventos repetidos
+                              │
+         ┌────────────────────┼────────────────────┐
+         ▼                    ▼                    ▼
+  [ Ponto no mapa ]   [ Alerta de TI ]     [ Alerta fluvial ]
+  sede do município,  alertas_ti.csv +     alertas_fluviais.csv +
+  ou coordenada       polígonos FUNAI      traçado do rio (ANA)
+  própria conferida
+```
 
-### 🧠 Os Quatro Motores do Script
+### 📍 Posição dos pontos
 
-1. **Motor Territorial Tradicional (Zonas de Cultivo Adensado):** Processa ocorrências com coordenadas e municípios exatos (ex: fazendas e roças tradicionais), agrupando-as em clusters dinâmicos com assinaturas visuais dedicadas.
-2. **Motor de Terras Indígenas (Vulnerabilidade Territorial):** Identifica ocorrências em áreas protegidas pela União. O script calcula o centroide da área e insere o marcador do *Cocar*. Ao clique do usuário, o sistema executa um disparo de expansão espacial, **revelando o polígono oficial da FUNAI** e trazendo a literatura científica do Observatório sobre o conflito naquela TI.
-3. **Motor Fluvial (Logística e Escoamento de Narcotráfico):** Trata dados complexos de apreensões móveis em embarcações e balsas submersas (comum nas calhas dos rios Solimões, Negro e Japurá). O ponto fixa-se no leito do rio correspondente ao município e, ao clique do usuário, o mapa **ilumina a hidrovia em linhas neon azul vibrante**, demonstrando o vetor de escoamento logístico.
-4. **Motor de Ponto Médio e Incerteza Espacial (Rigor Metodológico):** Para notícias e registros institucionais que indicam termos vagos como "na divisa entre a cidade X e Y", o sistema aplica uma função matemática de centroide médio e desenha um **Círculo Translúcido com Borda Tracejada (Buffer)**. Isso mapeia a incerteza estatística de forma honesta, sem gerar coordenadas pontuais falsas.
+- **Regra geral:** o ponto fica na sede do município citado na matéria (coordenadas do IBGE, via repositório `kelvins/municipios-brasileiros`). O popup informa a precisão do ponto (município, bairro ou terra indígena).
+- **Coordenada própria (`coordenadas_proprias.csv`):** só quando a matéria identifica o lugar sem ambiguidade (por exemplo, uma ilha ou aldeia nomeada) e o lugar foi conferido em base cartográfica. Cada linha registra a precisão, o nome do lugar e a fonte da coordenada; o popup mostra "Posição do ponto".
+- **Operações em vários municípios:** cada município citado recebe um ponto, e o popup traz o aviso "Abrangência compartilhada" com a lista completa.
+- **Sem coordenada:** registros cujo município não pôde ser identificado ficam fora do mapa e são listados em `sem_coordenada.csv`.
 
----📈 Como Executar o Sistema
-(As instruções de ambiente virtual e comandos de terminal serão adicionadas conforme a consolidação do script final).
-# Exemplo de compilação futura do ecossistema do Observatório
-python gerador_mapa.py
-🎓 Contribuição Acadêmica e Créditos
-Este projeto constitui parte fundamental da produção científica e infraestrutura de pesquisa do doutorado de Alessandro Carneiro, sob orientação/coordenação do Prof. Dr. Paulo Cesar Pontes Fraga.
+### 🪶 Alerta de Terra Indígena
 
-Para citações, referências teóricas ou parcerias institucionais entre Universidades e Laboratórios de Segurança Pública, por favor entre em contato com o coordenador do núcleo ou envie um e-mail institucional via PPGCSO/UFJF.
+O aviso "Território originário" aparece **somente** nos pontos listados em `alertas_ti.csv`: a matéria afirma que o plantio estava em terra indígena **e** a TI citada consta da base oficial da FUNAI (`tis_poligonais`). A lista registra a TI, a fase do procedimento na FUNAI e o trecho da matéria que sustenta o alerta.
 
-## 💾 Estrutura do Repositório
+Os polígonos oficiais dessas TIs estão em `tis_alerta.geojson` (geometria simplificada para exibição) e aparecem como camada do mapa. O ponto na sede do município, sozinho, nunca basta para dizer que a roça estava dentro da TI.
 
-```text
-├── .gitignore               # Proteção contra arquivos temporários e GeoJSONs pesados
-├── README.md                # Documentação principal da plataforma
-├── gerador_mapa.py          # Script core em Python (Pandas, Folium, GeoPandas)
-├── dados/
-│   ├── dados_antigos.csv    # Base histórica consolidada de apreensões
-│   └── dados_novos.csv       # Novas inserções de dados (importados via TSV/Clipboard do GSheets)
-├── geo_shapes/
-│   ├── funai_tis.geojson    # Malha vetorial oficial de Terras Indígenas do Brasil
-│   └── ana_rios.geojson     # Malha vetorial oficial das principais hidrovias brasileiras
-└── index.html               # O PRODUTO FINAL (Compilado automaticamente, pronto para o servidor)
+### 🌊 Alerta fluvial
 
-Princípio de Sustentabilidade e Risco Zero
-O repositório foi arquitetado seguindo padrões estritos de governança de dados:
+`alertas_fluviais.csv` separa dois casos:
 
-Fusão Programática em Memória: Os arquivos originais de dados brutos (dados_antigos.csv e dados_novos.csv) permanecem intactos. A conciliação de colunas, limpeza de duplicadas e padronização textual ocorrem estritamente na memória do computador durante a execução do script.
+- **`fluvial`:** a matéria diz que o plantio estava em ilha ou na margem de rio.
+- **`embarcacao`:** apreensão de droga em barco ou balsa; não é plantio e recebe um rótulo próprio.
 
-Filtro de Arquivos Pesados: O arquivo .gitignore está configurado para omitir o upload das malhas geográficas gigantescas (.geojson), mantendo o repositório leve, rápido e focado no código-fonte e na inteligência cartográfica.
+Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa operação com vários municípios, o alerta vai só para os municípios efetivamente banhados pelo rio, conferidos no traçado oficial da ANA (Base Hidrográfica Ottocodificada 2017, escala 1:50.000, curso d'água 76). Esse traçado está em `rio_sao_francisco.geojson` e aparece como camada do mapa. A base da ANA serve como contexto e filtro, nunca para inventar rota de escoamento.
+
+### 🗺️ Demais elementos do mapa
+
+- Máscara fora do território brasileiro e travamento do enquadramento no Brasil.
+- Polígono da área de concentração histórica (Submédio São Francisco).
+- Seletor de camadas: erradicações, terras indígenas citadas (FUNAI) e rio São Francisco (ANA).
+
+---
 
 ## 📊 Dashboard estatístico
 
 O `dashboard.html` é atualizado por `gerador_dashboard.py`, que lê as mesmas bases do Atlas, monta a lista de eventos com quantidade de pés, calcula a estatística descritiva e inferencial e regrava só o bloco de dados da página.
+
+As regras de leitura da quantidade de pés, da UF e do ano estão no cabeçalho de `gerador_dashboard.py`. O ano corrente aparece marcado como parcial, com a data da última atualização.
+
+---
+
+## 📈 Como executar
+
+Requisitos: Python 3 com `pandas`, `numpy`, `scipy`, `folium`, `shapely` e `requests`. É preciso conexão com a internet (coordenadas dos municípios e contorno do Brasil são baixados na execução).
 
 ```
 python gerador_mapa.py        # regenera o Atlas (index.html)
 python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 ```
 
-Arquivos de apoio, todos editáveis em planilha:
+**Atenção no Windows:** se o Git converter o `dashboard.html` para fim de linha CRLF, o `gerador_dashboard.py` não encontra o bloco de dados ("Bloco 'const D' não localizado"). Converta o arquivo para LF antes de rodar.
 
-- `eventos_repetidos.csv`: mesmo fato noticiado por dois veículos. Diz qual notícia sai e qual fica (regra: fica a de data mais antiga). Vale para o Atlas e para o dashboard.
-- `ajustes_dashboard.csv`: registros que entram no dashboard por decisão manual, com a quantidade de pés e o motivo.
-- `eventos_dashboard.csv`: saída de auditoria do dashboard, um registro por linha, dizendo se virou evento e por qual regra.
-- `pontos_repetidos.csv`: saída de auditoria do Atlas, com os pontos retirados por repetição da mesma notícia.
+---
 
-As regras de leitura da quantidade de pés, da UF e do ano estão no cabeçalho de `gerador_dashboard.py`. Dependências: pandas, numpy e scipy.
+## 💾 Estrutura do Repositório
+
+```text
+├── README.md
+├── gerador_mapa.py              # gera o Atlas (index.html)
+├── gerador_dashboard.py         # gera os dados do dashboard (dashboard.html)
+├── index.html                   # Atlas (produto final)
+├── dashboard.html               # Dashboard (produto final)
+│
+│   Bases de ocorrências
+├── dados_antigos.csv            # base histórica consolidada
+├── dados_novos.csv              # novas inserções (exportadas da planilha de coleta)
+├── dados_complementares.csv     # inserções conferidas na fonte pelo pesquisador
+│
+│   Listas curadas (editáveis em planilha)
+├── correcoes_registros.csv      # correção pontual de campo de um registro, com fonte e decisão
+├── eventos_repetidos.csv        # mesmo fato em dois veículos: qual notícia sai e qual fica
+├── coordenadas_proprias.csv     # coordenada própria para lugar identificado sem ambiguidade
+├── alertas_ti.csv               # pontos com alerta de terra indígena
+├── alertas_fluviais.csv         # pontos com alerta fluvial ou de embarcação
+├── ajustes_dashboard.csv        # registros que entram no dashboard por decisão manual
+│
+│   Camadas geográficas (simplificadas para exibição)
+├── tis_alerta.geojson           # polígonos FUNAI das terras indígenas citadas
+├── rio_sao_francisco.geojson    # traçado do rio São Francisco (ANA, BHO 2017)
+│
+│   Saídas de auditoria (regravadas a cada execução)
+├── eventos_dashboard.csv        # um registro por linha: se virou evento e por qual regra
+├── pontos_repetidos.csv         # pontos retirados por repetição da mesma notícia
+└── sem_coordenada.csv           # registros que ficaram fora do mapa
+```
+
+### Princípios de governança dos dados
+
+- **Bases brutas intactas:** `dados_antigos.csv` e `dados_novos.csv` não são editados pelo script. Harmonização, correções e retirada de repetidos acontecem na memória durante a execução.
+- **Decisão humana registrada:** toda correção, coordenada própria ou alerta fica numa linha de CSV com o trecho da fonte ou a justificativa. Assim, a decisão sobrevive à reimportação da planilha e pode ser auditada.
+- **Nenhum alerta por palavra-chave:** alertas de terra indígena e fluviais só entram depois da leitura da matéria.
+
+---
+
+## 🎓 Contribuição Acadêmica e Créditos
+
+Este projeto constitui parte fundamental da produção científica e da infraestrutura de pesquisa do doutorado de Alessandro Carneiro, sob orientação/coordenação do Prof. Dr. Paulo Cesar Pontes Fraga.
+
+Para citações, referências teóricas ou parcerias institucionais entre universidades e laboratórios de segurança pública, entre em contato com o coordenador do núcleo ou envie um e-mail institucional via PPGCSO/UFJF.
