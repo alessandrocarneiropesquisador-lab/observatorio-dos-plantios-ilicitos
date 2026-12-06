@@ -62,6 +62,8 @@ Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa opera
 - Máscara fora do território brasileiro e travamento do enquadramento no Brasil.
 - Polígono da área de concentração histórica (Submédio São Francisco).
 - Seletor de camadas: erradicações, terras indígenas citadas (FUNAI) e rio São Francisco (ANA).
+- Barra de pesquisa ao lado do título: busca municípios, pontos (por data, agência, localidade ou trecho do resumo), terras indígenas e o rio São Francisco; ao escolher um resultado, o mapa vai até ele e abre o popup. A interface da barra e o tema verde ficam em `busca_mapa.html`, e o índice de busca é montado pelo `gerador_mapa.py` a cada execução.
+- Ícone de pé de cannabis (entre o zoom e o seletor de camadas) que leva ao dashboard.
 
 ---
 
@@ -94,6 +96,7 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 ├── gerador_dashboard.py         # gera os dados do dashboard (dashboard.html)
 ├── index.html                   # Atlas (produto final)
 ├── dashboard.html               # Dashboard (produto final)
+├── busca_mapa.html              # barra de pesquisa e tema visual do Atlas (embutido no index.html)
 │
 │   Bases de ocorrências
 ├── dados_antigos.csv            # base histórica consolidada
