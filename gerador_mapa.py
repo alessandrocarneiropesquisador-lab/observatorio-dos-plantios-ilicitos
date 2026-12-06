@@ -8,6 +8,7 @@ Pesquisador: Me. Alessandro Carneiro | NEVIDH - UFJF 2026
 Objetivo: Mapeamento Sociológico e Cartografia de Precisão
 =========================================================================================
 """
+import json
 from folium.plugins import MousePosition
 import pandas as pd
 import folium
@@ -48,14 +49,15 @@ CORRECOES_MUNICIPIOS = {
     "cabobró": "cabrobó", "conceição do lago açu": "conceição do lago-açu",
     "muquém do são francisco": "muquém de são francisco", "droga veio belém": "belém",
     "com destino para fortaleza": "fortaleza", "região do patrocínio": "patrocínio",
-    "alto turiaçu": "turiaçu", "caraúba": "caraúbas", "são joão del-rei": "são joão del rei",
+    "caraúba": "caraúbas", "são joão del-rei": "são joão del rei",
     "ibimirim e serra talhada": "ibimirim", "e manaíra": "manaíra"
 }
 
 ENTIDADES_ESPECIAIS = {
-    "alto turiaçu": {"lat": -2.8569, "lon": -46.0354, "uf": "MA"},
-    "alto rio guamá": {"lat": -2.9667, "lon": -46.5000, "uf": "PA"},
-    "terra indígena alto rio guamá": {"lat": -2.9667, "lon": -46.5000, "uf": "PA"},
+    # Terras indígenas: ponto interno ao polígono oficial da FUNAI (tis_poligonais, 06/12/2026)
+    "alto turiaçu": {"lat": -2.8624, "lon": -46.2616, "uf": "MA"},
+    "alto rio guamá": {"lat": -2.3231, "lon": -46.7060, "uf": "PA"},
+    "terra indígena alto rio guamá": {"lat": -2.3231, "lon": -46.7060, "uf": "PA"},
     "complexo da maré": {"lat": -22.8596, "lon": -43.2428, "uf": "RJ"},
     "ilhas do rio são francisco": {"lat": -8.7619, "lon": -39.6000, "uf": "PE"}, 
     "rio japurá": {"lat": -1.8900, "lon": -66.6000, "uf": "AM"},
@@ -72,6 +74,22 @@ MAPA_UF = {
     50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF'
 }
 
+# Correções de registro conferidas na fonte (correcoes_registros.csv). Ficam fora das planilhas de origem
+# para não se perderem na reimportação. Só valem se o campo ainda tiver o valor errado registrado.
+def aplicar_correcoes(df, arq='correcoes_registros.csv'):
+    if not os.path.exists(arq): return df
+    cor = pd.read_csv(arq, dtype=str).fillna('')
+    _l = lambda s: s.astype(str).str.strip().str.lower().str.replace(r'#.*$', '', regex=True).str.rstrip('/')
+    chave = _l(df['Link de acesso'])
+    n = 0
+    for _, c in cor.iterrows():
+        alvo = (chave == _l(pd.Series([c['link']])).iloc[0]) & (df[c['campo']].astype(str).str.strip() == c['valor_original'].strip())
+        df.loc[alvo, c['campo']] = c['valor_corrigido']
+        n += int(alvo.sum())
+    logger.info(f"Correções de registro ('{arq}'): {n} células corrigidas.")
+    return df
+
+
 # =========================================================================================
 # 2. CARGA DE DADOS E ENGENHARIA DE RASTREABILIDADE
 # =========================================================================================
@@ -80,6 +98,7 @@ df_n = pd.read_csv(ARQ_NOVO, sep=',', engine='python', on_bad_lines='skip')
 df_a.columns = df_a.columns.str.strip()
 df_n.columns = df_n.columns.str.strip()
 df_base = pd.concat([df_a, df_n], ignore_index=True)
+df_base = aplicar_correcoes(df_base)
 # Trava de Unificação: Eliminação de duplicatas reais nas matrizes brutas
 contagem_antes = len(df_base)
 logger.info(f"Matriz bruta consolidada com {contagem_antes} registros. Iniciando auditoria de duplicatas...")
@@ -110,6 +129,22 @@ _norm_link = lambda col: col.astype(str).str.strip().str.lower().str.replace(r'#
 LINKS_DESCARTADOS = set()
 if os.path.exists(ARQ_EVENTOS_REPETIDOS):
     LINKS_DESCARTADOS = set(_norm_link(pd.read_csv(ARQ_EVENTOS_REPETIDOS, dtype=str)['link_descartado']))
+# Alerta de Terra Indígena: lista conferida (matéria diz que foi em TI + TI confirmada na base da FUNAI).
+# Chave: link da notícia + município do ponto. Busca por palavra no texto não basta (gera falso alerta).
+ARQ_ALERTAS_TI = 'alertas_ti.csv'
+ALERTAS_TI = {}
+if os.path.exists(ARQ_ALERTAS_TI):
+    _ati = pd.read_csv(ARQ_ALERTAS_TI, dtype=str).fillna('')
+    _ati['chave'] = _norm_link(_ati['link']) + '|' + _ati['municipio'].str.strip().str.lower()
+    ALERTAS_TI = _ati.set_index('chave').to_dict('index')
+# Alerta fluvial: lista conferida. tipo 'fluvial' = a matéria situa o plantio em ilha/margem de rio;
+# tipo 'embarcacao' = apreensão de droga em barco/balsa (trânsito, não plantio). Nome do lugar com "rio" não basta.
+ARQ_ALERTAS_FLUVIAIS = 'alertas_fluviais.csv'
+ALERTAS_FLUVIAIS = {}
+if os.path.exists(ARQ_ALERTAS_FLUVIAIS):
+    _afl = pd.read_csv(ARQ_ALERTAS_FLUVIAIS, dtype=str).fillna('')
+    _afl['chave'] = _norm_link(_afl['link']) + '|' + _afl['municipio'].str.strip().str.lower()
+    ALERTAS_FLUVIAIS = _afl.set_index('chave').to_dict('index')
 def rotina_limpeza(texto):
     if pd.isna(texto): return ""
     t = re.sub(r'\(.*?\)', '', str(texto)) 
@@ -221,6 +256,21 @@ if _sem_uf.any():
 df_mapa['latitude'] = df_mapa['lat_especial'].combine_first(df_mapa['latitude'])
 df_mapa['longitude'] = df_mapa['lon_especial'].combine_first(df_mapa['longitude'])
 df_mapa['sigla_uf'] = df_mapa['uf_especial'].combine_first(df_mapa['sigla_uf'])
+# Coordenada própria conferida (ilha, aldeia ou interior de TI citados na matéria): arquivo separado,
+# para não se perder quando a planilha de origem for reimportada. Usa a mesma via da precisão de bairro.
+ARQ_COORD_PROPRIAS = 'coordenadas_proprias.csv'
+df_mapa['local_preciso'] = None
+if os.path.exists(ARQ_COORD_PROPRIAS):
+    _cp = pd.read_csv(ARQ_COORD_PROPRIAS, dtype=str).fillna('')
+    _cp.index = _norm_link(_cp['link']) + '|' + _cp['municipio'].str.strip().str.lower()
+    _ch = _norm_link(df_mapa['Link de acesso']) + '|' + df_mapa['municipio_match'].astype(str).str.strip().str.lower()
+    _ok = _ch.isin(_cp.index)
+    if 'lat_bairro' not in df_mapa.columns: df_mapa['lat_bairro'] = np.nan
+    if 'lon_bairro' not in df_mapa.columns: df_mapa['lon_bairro'] = np.nan
+    df_mapa.loc[_ok, 'lat_bairro'] = _ch[_ok].map(lambda k: float(_cp.loc[k, 'lat']))
+    df_mapa.loc[_ok, 'lon_bairro'] = _ch[_ok].map(lambda k: float(_cp.loc[k, 'lon']))
+    df_mapa.loc[_ok, 'local_preciso'] = _ch[_ok].map(lambda k: f"{_cp.loc[k, 'lugar']} · precisão: {_cp.loc[k, 'precisao']} · {_cp.loc[k, 'fonte_coordenada']}")
+    logger.info(f"Coordenadas próprias aplicadas: {int(_ok.sum())} pontos (de {len(_cp)} no arquivo).")
 # Precisão de bairro: quando o registro traz coordenada de bairro, ela prevalece sobre o centro do município
 df_mapa['latitude'] = pd.to_numeric(df_mapa['lat_bairro'], errors='coerce').combine_first(df_mapa['latitude'])
 df_mapa['longitude'] = pd.to_numeric(df_mapa['lon_bairro'], errors='coerce').combine_first(df_mapa['longitude'])
@@ -289,7 +339,8 @@ try:
     
     folium.GeoJson(
         mapping(mascara_global),
-        style_function=lambda x: {'fillColor': COR_OCEANO, 'color': COR_OCEANO, 'weight': 1.5, 'fillOpacity': 1.0}
+        style_function=lambda x: {'fillColor': COR_OCEANO, 'color': COR_OCEANO, 'weight': 1.5, 'fillOpacity': 1.0},
+        control=False
     ).add_to(mapa)
 except Exception as e:
     logger.error(f"Erro ao isolar o Brasil: {e}")
@@ -297,21 +348,40 @@ except Exception as e:
 folium.Polygon(
     locations=[[-8.1, -40.2], [-7.5, -39.0], [-8.0, -37.8], [-9.2, -38.0], [-9.8, -39.5], [-9.2, -40.8]],
     color="#d35400", weight=2, fill=True, fill_color="#f39c12", fill_opacity=0.3,
-    tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Área de Concentração Histórica</b></div>", sticky=False, direction='auto')
+    tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Área de Concentração Histórica</b></div>", sticky=False, direction='auto'),
+    control=False
 ).add_to(mapa)
 
-folium.Polygon(
-    locations=[[-2.75, -46.70], [-2.70, -46.30], [-3.15, -46.10], [-3.25, -46.60]],
-    color="#8b0000", weight=2, fill=True, fill_color="#ff4500", fill_opacity=0.15,
-    tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px; background: #fff3cd; color: #856404; padding: 8px; border-left: 4px solid #8b0000; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 35px; height: 35px; margin-right: 10px; border-radius: 3px;'><div><b>TERRA INDÍGENA ALTO RIO GUAMÁ</b><br>Território de Proteção Federal Originária<br><i>Anomalia Jurisdicional Detectada</i></div></div>", sticky=False, direction='auto')
-).add_to(mapa)
+# Rio São Francisco: traçado oficial da ANA (BHO 2017 50k, curso d'água 76), só como contexto geográfico
+if os.path.exists('rio_sao_francisco.geojson'):
+    with open('rio_sao_francisco.geojson', encoding='utf-8') as _f:
+        _rio = json.load(_f)
+    _camada_rio = folium.FeatureGroup(name='Rio São Francisco (ANA)', show=True).add_to(mapa)
+    folium.GeoJson(
+        _rio,
+        style_function=lambda x: {'color': '#1f6fb2', 'weight': 3, 'opacity': 0.7, 'className': 'camada-rio'},
+        tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Rio São Francisco</b><br>Traçado: ANA, Base Hidrográfica Ottocodificada 2017</div>", sticky=True)
+    ).add_to(_camada_rio)
+
+# Terras indígenas citadas nos alertas: polígonos oficiais da FUNAI (geometria simplificada para exibição)
+if os.path.exists('tis_alerta.geojson'):
+    with open('tis_alerta.geojson', encoding='utf-8') as _f:
+        _tis = json.load(_f)
+    _camada_ti = folium.FeatureGroup(name='Terras Indígenas citadas (FUNAI)', show=True).add_to(mapa)
+    for _ft in _tis['features']:
+        _pr = _ft['properties']
+        folium.GeoJson(
+            _ft,
+            style_function=lambda x: {'color': '#8b0000', 'weight': 2, 'fillColor': '#ff4500', 'fillOpacity': 0.15, 'className': 'camada-ti'},
+            tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px; background: #fff3cd; color: #856404; padding: 8px; border-left: 4px solid #8b0000; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 35px; height: 35px; margin-right: 10px; border-radius: 3px;'><div><b>TERRA INDÍGENA {_pr['terra_indigena'].upper()}</b><br>{_pr['etnia']} · {_pr['fase']} (FUNAI)<br><i>{_pr['municipios']} / {_pr['uf']}</i></div></div>", sticky=False, direction='auto')
+        ).add_to(_camada_ti)
 
 # =========================================================================================
 # 4. RENDERIZAÇÃO DOS DADOS E GATILHOS DE ALERTA
 # =========================================================================================
 ICON_LEAF = "https://img.icons8.com/color/48/marijuana-leaf.png" 
 codigo_cluster_js = f"function(c) {{ return L.divIcon({{ html: '<div style=\"background-image: url({ICON_LEAF}); background-size: cover; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-family: Arial; font-weight: 900; color: #000; font-size: 13px; filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.4));\">' + c.getChildCount() + '</div>', className: 'custom-cluster-leaf', iconSize: L.point(50, 50) }}); }}"
-marker_cluster = MarkerCluster(showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
+marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
 for index, row in df_mapa.iterrows():
     local_base = str(row.get('municipio_lista', 'Desconhecido')).title()
     local_exato = f"{local_base} - {str(row.get('sigla_uf', '??'))}" 
@@ -326,9 +396,11 @@ for index, row in df_mapa.iterrows():
     if 'autorização judicial' in tipo_cultivo:
         alerta_extra += "<div style='background: #e8f5e9; color: #1b5e20; padding: 10px; margin-bottom: 12px; border-left: 5px solid #2e7d32; font-family: Arial; font-size: 11px;'><b style='font-size: 12px;'>⚖️ CULTIVO COM AUTORIZAÇÃO JUDICIAL</b><br>Caso de fronteira entre o plantio lícito e a ação repressiva. Não entra na contagem de erradicação.</div>"
     if eh_complementar:
-        _prec = 'bairro' if pd.notna(row.get('lat_bairro')) else 'município'
-        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'><b>Tipo:</b> {tipo_cultivo} · <b>Precisão:</b> {_prec} · <b>Coleta:</b> busca complementar dirigida</div>"
+        _prec = str(row.get('precisao_local')).strip() if pd.notna(row.get('precisao_local')) and str(row.get('precisao_local')).strip() else ('bairro' if pd.notna(row.get('lat_bairro')) else 'município')
+        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>{('<b>Tipo:</b> ' + tipo_cultivo + ' · ') if tipo_cultivo.strip() else ''}<b>Precisão:</b> {_prec} · <b>Coleta:</b> busca complementar dirigida</div>"
 
+    if pd.notna(row.get('local_preciso')) and row.get('local_preciso'):
+        alerta_extra += f"<div style='color: #000; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>📌 <b>Posição do ponto:</b> {row['local_preciso']}</div>"
     instituicao = str(row.get('Instituição que efetuou a apreensao', 'Não informada')).replace('nan', 'Não informada')
     qtd = str(row.get('Quantidade de pés encontrados', 'Não especificado')).replace('nan', 'Não especificado')
     prensado = str(row.get('quantidade prensada (embalada)', 'Não informada')).replace('nan', 'Não informada')
@@ -343,17 +415,24 @@ for index, row in df_mapa.iterrows():
     # ---------------------------------------------------------------------------------
     # MOTOR DE VARREDURA PROFUNDA PARA ALERTA DE JURISDIÇÃO INDÍGENA
     # ---------------------------------------------------------------------------------
-    texto_auditoria_indigena = f"{local_base} {titulo} {resumo} {str(row.get('localidade onde foi encontrado o plantio', ''))}".lower()
-
-    if any(termo in texto_auditoria_indigena for termo in ['guamá', 'indígena', 'indigena', 'funai', 'tiarg']):
-        alerta_indigena = f"<div style='background: #ffe6e6; color: #721c24; padding: 10px; margin-bottom: 12px; border-left: 5px solid #8b0000; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 45px; height: 45px; margin-right: 12px; background: white; padding: 2px; border-radius: 50%; border: 1px solid #8b0000;'><div><b style='font-size: 12px;'>ALERTA DE JURISDIÇÃO: TERRITÓRIO ORIGINÁRIO</b><br>Operação estatal em Terra Indígena demarcada ou área de amortecimento. A assimetria institucional é crítica.</div></div>"
+    _ti = ALERTAS_TI.get(_norm_link(pd.Series([row.get('Link de acesso', '')])).iloc[0] + '|' + str(row.get('municipio_match', '')).strip().lower())
+    if _ti:
+        _obs_ti = f"<br><i style='font-size: 10px;'>{_ti['observacao']}</i>" if _ti.get('observacao') else ""
+        alerta_indigena = f"<div style='background: #ffe6e6; color: #721c24; padding: 10px; margin-bottom: 12px; border-left: 5px solid #8b0000; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 45px; height: 45px; margin-right: 12px; background: white; padding: 2px; border-radius: 50%; border: 1px solid #8b0000;'><div><b style='font-size: 12px;'>ALERTA DE JURISDIÇÃO: TERRITÓRIO ORIGINÁRIO</b><br>Operação estatal em Terra Indígena demarcada ou área de amortecimento. A assimetria institucional é crítica.<br><b>TI:</b> {_ti['terras_indigenas']} ({_ti['fase_funai']}, FUNAI){_obs_ti}</div></div>"
     else:
         alerta_indigena = ""
     # ---------------------------------------------------------------------------------
 
-    if any(termo in local_base.lower() for termo in ['rio ', 'ilha', 'barco', 'japurá']):
-        alerta_fluvial = "<div style='background: #e6f2ff; color: #004085; padding: 10px; margin-bottom: 12px; border-left: 5px solid #0056b3; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><div style='font-size: 24px; margin-right: 12px;'>🚤</div><div><b style='font-size: 12px;'>ALERTA TÁTICO: OPERAÇÃO FLUVIAL</b><br>Intervenção em calha fluvial ou arquipélago. O isolamento geográfico potencializa a assimetria da força.</div></div>"
+    _chave_ponto = _norm_link(pd.Series([row.get('Link de acesso', '')])).iloc[0] + '|' + str(row.get('municipio_match', '')).strip().lower()
+    _fl = ALERTAS_FLUVIAIS.get(_chave_ponto)
+    if _fl and _fl['tipo'] == 'fluvial':
+        _obs_fl = f"<br><i style='font-size: 10px;'>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
+        alerta_fluvial = f"<div style='background: #e6f2ff; color: #004085; padding: 10px; margin-bottom: 12px; border-left: 5px solid #0056b3; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><div style='font-size: 24px; margin-right: 12px;'>🚤</div><div><b style='font-size: 12px;'>ALERTA TÁTICO: OPERAÇÃO FLUVIAL</b><br>Intervenção em calha fluvial ou arquipélago. O isolamento geográfico potencializa a assimetria da força.{_obs_fl}</div></div>"
         tag_fluvial = "<span style='color: #0056b3; font-weight: bold;'>🌊 Zona de Intervenção Fluvial</span><br>"
+    elif _fl and _fl['tipo'] == 'embarcacao':
+        _obs_fl = f"<br><i style='font-size: 10px;'>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
+        alerta_fluvial = f"<div style='background: #eef3f7; color: #2c3e50; padding: 10px; margin-bottom: 12px; border-left: 5px solid #34495e; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><div style='font-size: 24px; margin-right: 12px;'>⛴️</div><div><b style='font-size: 12px;'>APREENSÃO EM EMBARCAÇÃO</b><br>Droga em trânsito por via fluvial (barco, balsa). Não se trata de plantio.{_obs_fl}</div></div>"
+        tag_fluvial = "<span style='color: #34495e; font-weight: bold;'>⛴️ Apreensão em embarcação</span><br>"
     else:
         alerta_fluvial, tag_fluvial = "", ""
 
@@ -590,5 +669,6 @@ trava_centro_js = f"""
 """
 mapa.get_root().html.add_child(folium.Element(trava_centro_js))
 
+folium.LayerControl(position='bottomleft', collapsed=True).add_to(mapa)
 mapa.save('index.html')
 logger.info("Isolamento geométrico total estabelecido. Arquivo gerado: index.html")

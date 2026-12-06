@@ -147,6 +147,22 @@ _link = lambda col: _txt(col).str.replace(r'#.*$', '', regex=True).str.rstrip('/
 # =========================================================================================
 # 2. MONTAGEM DOS EVENTOS
 # =========================================================================================
+# Correções de registro conferidas na fonte (correcoes_registros.csv). Ficam fora das planilhas de origem
+# para não se perderem na reimportação. Só valem se o campo ainda tiver o valor errado registrado.
+def aplicar_correcoes(df, arq='correcoes_registros.csv'):
+    if not os.path.exists(arq): return df
+    cor = pd.read_csv(arq, dtype=str).fillna('')
+    _l = lambda s: s.astype(str).str.strip().str.lower().str.replace(r'#.*$', '', regex=True).str.rstrip('/')
+    chave = _l(df['Link de acesso'])
+    n = 0
+    for _, c in cor.iterrows():
+        alvo = (chave == _l(pd.Series([c['link']])).iloc[0]) & (df[c['campo']].astype(str).str.strip() == c['valor_original'].strip())
+        df.loc[alvo, c['campo']] = c['valor_corrigido']
+        n += int(alvo.sum())
+    logger.info(f"Correções de registro ('{arq}'): {n} células corrigidas.")
+    return df
+
+
 def montar_eventos():
     if not os.path.exists(ARQ_ANTIGO) or not os.path.exists(ARQ_NOVO):
         logger.error(f"Faltam '{ARQ_ANTIGO}' e '{ARQ_NOVO}' na pasta.")
@@ -156,6 +172,7 @@ def montar_eventos():
     df_a.columns = df_a.columns.str.strip()
     df_n.columns = df_n.columns.str.strip()
     base = pd.concat([df_a, df_n], ignore_index=True)
+    base = aplicar_correcoes(base)
     n0 = len(base)
     base = base.drop_duplicates(subset=['data', 'município', 'Instituição que efetuou a apreensao', 'Titulo da reportagem'], keep='first')
     base['origem'] = 'Base do Observatório'
@@ -202,7 +219,7 @@ def montar_eventos():
     base[colunas].to_csv(ARQ_AUDITORIA, index=False, encoding='utf-8-sig')
     for s, q in base['situacao'].value_counts().items():
         logger.info(f"   {s}: {q}")
-    ev = base[base['situacao'] == 'evento'][['uf', 'regiao', 'ano', 'pes']].copy()
+    ev = base[base['situacao'] == 'evento'][['uf', 'regiao', 'ano', 'pes', 'origem']].copy()
     ev['ano'] = ev['ano'].astype(int)
     return ev.sort_values('uf', kind='stable').reset_index(drop=True)
 
@@ -276,7 +293,25 @@ def calcular(ev):
         'ols_ano_log10_pes_pooled': _ols(rec['ano'], rec['lg']),
     }
     eventos = [{'uf': u, 'regiao': r, 'ano': int(a), 'pes': float(p)} for u, r, a, p in zip(ev['uf'], ev['regiao'], ev['ano'], ev['pes'])]
+    # Série anual com origem do registro e mediana (a soma anual é dominada por poucas operações grandes)
+    serie_anual = []
+    for a, g in ev.groupby('ano'):
+        q1, q3 = _quartis(g['pes'])
+        serie_anual.append({'ano': int(a), 'n': int(len(g)), 'n_base': int((g['origem'] == 'Base do Observatório').sum()),
+                            'n_compl': int((g['origem'] == 'Busca complementar').sum()), 'soma': float(g['pes'].sum()),
+                            'mediana': float(g['pes'].median()), 'q1': q1, 'q3': q3})
+    # Porte de cada ocorrência, por ordem de grandeza (a distribuição não tem um corte natural único)
+    porte = pd.cut(ev['pes'], [0, 999, 9999, np.inf], labels=['pequeno', 'medio', 'grande'])
+    porte_uf = []
+    for uf, g in ev.assign(porte=porte).groupby('uf'):
+        c = g['porte'].value_counts()
+        porte_uf.append({'uf': uf, 'regiao': g['regiao'].iloc[0], 'n': int(len(g)), 'pequeno': int(c.get('pequeno', 0)),
+                         'medio': int(c.get('medio', 0)), 'grande': int(c.get('grande', 0)),
+                         'soma': float(g['pes'].sum()), 'mediana': float(g['pes'].median())})
+    porte_uf.sort(key=lambda d: -d['soma'])
     return {'desc_uf': desc_uf, 'desc_regiao': desc_regiao, 'serie_regiao': serie, 'eventos': eventos,
+            'serie_anual': serie_anual, 'porte_uf': porte_uf,
+            'atualizado': pd.Timestamp.today().strftime('%d/%m/%Y'),
             'inferencia': inferencia, 'populacao': POPULACAO}
 
 # =========================================================================================
