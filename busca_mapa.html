@@ -1,0 +1,309 @@
+<!-- Barra de pesquisa do Atlas. O gerador_mapa.py troca __INDICE__, __MAPA__ e __CLUSTER__ antes de embutir. -->
+<style>
+    /* Barra ao lado do título (entre o título e a rosa dos ventos); o script abaixo calcula a posição.
+       Sem espaço suficiente (telas estreitas), ela desce para baixo do título. */
+    .busca-atlas {
+        position: fixed; top: 10px; left: 0; z-index: 1001; width: 250px; font-family: Arial, sans-serif;
+        visibility: hidden;
+    }
+    .busca-atlas.abaixo { left: 50%; transform: translateX(-50%); }
+    .busca-atlas.abaixo .busca-resultados { right: auto; left: 0; }
+    .busca-caixa {
+        display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 7px 0 13px;
+        background: linear-gradient(180deg, #e9f5e1 0%, #c8e6c9 100%);
+        border: 2px solid #1b5e20; border-radius: 16px;
+        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 3px 6px rgba(0,0,0,0.14), 0 10px 20px rgba(0,0,0,0.12),
+                    inset 0 1px 0 rgba(255,255,255,0.8);
+        transition: box-shadow .2s, transform .2s;
+    }
+    .busca-caixa:hover { transform: translateY(-1px); }
+    .busca-caixa:focus-within {
+        background: linear-gradient(180deg, #f3faef 0%, #d7eed8 100%);
+        box-shadow: 0 2px 2px rgba(0,0,0,0.12), 0 6px 12px rgba(27,94,32,0.25), 0 16px 28px rgba(27,94,32,0.22),
+                    inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+    .busca-caixa svg { flex: 0 0 auto; width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.25)); }
+    .busca-caixa input {
+        flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent;
+        font-family: Arial, sans-serif; font-size: 12px; color: #10331a;
+    }
+    .busca-caixa input::placeholder { color: #3f6b45; }
+    .busca-caixa input::-webkit-search-cancel-button { display: none; }
+    .busca-limpar {
+        flex: 0 0 auto; border: 0; background: transparent; cursor: pointer; color: #3f6b45;
+        font-size: 17px; line-height: 1; padding: 0 2px; display: none;
+    }
+    .busca-limpar:hover { color: #10331a; }
+    .busca-resultados {
+        display: none; position: absolute; top: 100%; right: 0; margin-top: 6px; max-height: 60vh; overflow-y: auto; width: 360px; max-width: 90vw;
+        background: #fff; border: 2px solid #1a1a1a; border-radius: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .busca-item { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 12px; line-height: 1.35; }
+    .busca-item:last-child { border-bottom: 0; }
+    .busca-item:hover, .busca-item.ativo { background: #eef6ee; }
+    .busca-item .bi-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .busca-item .bi-rotulo { font-weight: 700; color: #1a1a1a; }
+    .busca-item .bi-tipo {
+        flex: 0 0 auto; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+        padding: 1px 6px; border-radius: 8px; background: #e8f5e9; color: #1b5e20;
+    }
+    .busca-item .bi-tipo.t-ti { background: #ffe6e6; color: #8b0000; }
+    .busca-item .bi-tipo.t-rio { background: #e6f2ff; color: #0056b3; }
+    .busca-item .bi-tipo.t-mun { background: #f1f1f1; color: #1a1a1a; }
+    .busca-item .bi-sub { color: #555; font-size: 11px; margin-top: 2px; }
+    .busca-vazio { padding: 10px; font-size: 12px; color: #666; }
+    .busca-rodape { padding: 5px 10px; font-size: 10px; color: #888; background: #fafafa; border-top: 1px solid #eee; }
+    @media screen and (max-width: 768px) {
+        .busca-caixa { height: 28px; border-radius: 14px; padding: 0 5px 0 10px; gap: 4px; border-width: 1.5px; }
+        .busca-caixa svg { width: 17px; height: 17px; }
+        .busca-caixa input { font-size: 16px; }  /* 16px evita o zoom automático do iOS */
+        .busca-item { font-size: 11px; padding: 6px 8px; }
+        .busca-resultados { max-height: 50vh; width: 100%; }
+    }
+
+    /* ---------- Telas largas: título à esquerda (ao lado do zoom), busca à direita (junto da rosa) ---------- */
+    @media screen and (min-width: 769px) {
+        .map-title { left: 56px !important; transform: none !important; }
+    }
+
+    /* ---------- Profundidade (perspectiva) nos elementos flutuantes do mapa ---------- */
+    .map-title, .legend-box, .credits-box {
+        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 3px 6px rgba(0,0,0,0.14), 0 12px 24px rgba(0,0,0,0.16) !important;
+    }
+    .rosa-ventos { box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 6px 14px rgba(0,0,0,0.22) !important; }
+    .leaflet-bar, .leaflet-control-layers {
+        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.2) !important;
+    }
+    .leaf-btn { perspective: 400px; }
+    .leaf-btn svg { transform-origin: 50% 100%; transition: transform .35s ease, filter .2s ease; }
+    .leaf-btn:hover { transform: none; }
+    .leaf-btn:hover svg { transform: rotateX(10deg) scale(1.08); }
+    /* folhas do mapa (pontos e agrupamentos) com sombra projetada, como se estivessem de pé sobre o mapa */
+    .leaflet-marker-icon { filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35)); transition: transform .15s ease, filter .15s ease; }
+    .leaflet-marker-icon:hover { filter: drop-shadow(0 7px 5px rgba(0,0,0,0.35)); }
+    /* rio e terras indígenas levemente elevados */
+    .camada-rio { filter: drop-shadow(0 2px 2px rgba(0,40,90,0.45)); }
+    .camada-ti { filter: drop-shadow(0 2px 3px rgba(80,0,0,0.35)); }
+
+    /* ---------- Identidade visual: verde em todos os elementos da interface, texto preto, sombra em tudo (menos no mapa) ---------- */
+    :root {
+        --atlas-verde: linear-gradient(180deg, #e9f5e1 0%, #c8e6c9 100%);
+        --atlas-verde-solido: #d9eed6;
+        --atlas-borda: #1b5e20;
+        --atlas-sombra: 0 1px 1px rgba(0,0,0,0.14), 0 3px 6px rgba(0,0,0,0.16), 0 12px 24px rgba(0,0,0,0.18);
+    }
+    .map-title, .legend-box, .credits-box {
+        background: var(--atlas-verde) !important; border-color: var(--atlas-borda) !important;
+        box-shadow: var(--atlas-sombra), inset 0 1px 0 rgba(255,255,255,0.8) !important; color: #000 !important;
+    }
+    .map-title, .map-title *, .titulo-link, .titulo-link:hover { color: #000 !important; }
+    .titulo-link:hover { border-bottom-color: #000 !important; }
+    .legend-box, .credits-box { opacity: 1; }
+    .legend-box *, .credits-box * { color: #000 !important; }
+    .legend-box td, .credits-box { font-weight: 600; }
+    .legend-box b, .credits-box b { font-weight: 900; }
+    .legend-box hr, .credits-box hr { border-top-color: #000 !important; }
+    .rosa-ventos {
+        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda);
+        box-shadow: var(--atlas-sombra) !important;
+    }
+    .leaflet-bar { border: 2px solid var(--atlas-borda) !important; box-shadow: var(--atlas-sombra) !important; }
+    .leaflet-bar a, .leaflet-bar a:hover {
+        background: var(--atlas-verde) !important; color: #000 !important; border-bottom-color: var(--atlas-borda) !important;
+    }
+    .leaflet-bar a:hover { background: #b9dfba !important; }
+    .leaflet-bar a.leaflet-disabled { color: #6b8f6e !important; }
+    .leaflet-control-layers {
+        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda) !important;
+        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
+    }
+    .leaflet-control-layers-expanded { font-weight: 600; }
+    .leaflet-control-scale-line {
+        background: var(--atlas-verde-solido) !important; border-color: var(--atlas-borda) !important; color: #000 !important;
+        font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .leaflet-control-mouseposition, .leaflet-control-attribution {
+        background: var(--atlas-verde-solido) !important; color: #000 !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2); border-radius: 3px;
+    }
+    .leaflet-control-attribution a { color: #000 !important; }
+    .busca-caixa input, .busca-caixa input::placeholder, .busca-limpar { color: #000 !important; }
+    .busca-caixa input::placeholder { opacity: .7; }
+    .busca-resultados { border-color: var(--atlas-borda) !important; box-shadow: var(--atlas-sombra) !important; }
+    .leaf-btn svg { filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)) !important; }
+    .leaf-btn:hover svg { filter: drop-shadow(0 8px 8px rgba(0,0,0,0.35)) drop-shadow(0 0 4px rgba(102,187,106,0.8)) !important; }
+    .logo-nevidh { mix-blend-mode: multiply; }   /* o PNG tem fundo branco: some sobre o verde */
+    @media screen and (min-width: 769px) { .legend-box, .credits-box { width: 252px !important; } }
+    /* Popups e tooltips no mesmo verde (os quadros de alerta mantêm as cores próprias, que têm significado) */
+    .leaflet-popup-content-wrapper {
+        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda);
+        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
+    }
+    .leaflet-popup-tip { background: #c8e6c9 !important; box-shadow: 0 3px 8px rgba(0,0,0,0.25) !important; }
+    .leaflet-popup-content h4 { color: #000 !important; }
+    .leaflet-popup-content div[style*="border-left: 4px solid #27ae60"] { background: rgba(255,255,255,0.75) !important; color: #000; }
+    .leaflet-popup-content a[href][target="_blank"][style*="background: #1a1a1a"] {
+        background: #1b5e20 !important; border-color: #10331a !important; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        transition: background .2s;
+    }
+    .leaflet-popup-content a[href][target="_blank"][style*="background: #1a1a1a"]:hover { background: #2e7d32 !important; }
+    .leaflet-container a.leaflet-popup-close-button { color: #1b5e20 !important; font-weight: 900; }
+    .leaflet-tooltip {
+        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda) !important;
+        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
+    }
+    .leaflet-tooltip-top:before { border-top-color: var(--atlas-borda) !important; }
+    .leaflet-tooltip-bottom:before { border-bottom-color: var(--atlas-borda) !important; }
+    .leaflet-tooltip-left:before { border-left-color: var(--atlas-borda) !important; }
+    .leaflet-tooltip-right:before { border-right-color: var(--atlas-borda) !important; }
+</style>
+
+<div class="busca-atlas" id="buscaAtlas" role="search">
+    <div class="busca-caixa">
+        <input id="buscaEntrada" type="search" autocomplete="off" spellcheck="false"
+               placeholder="Buscar no Atlas..."
+               aria-label="Buscar no Atlas" aria-controls="buscaResultados" aria-expanded="false">
+        <button class="busca-limpar" id="buscaLimpar" type="button" aria-label="Limpar busca">×</button>
+        <svg viewBox="-30 -58 60 64" aria-hidden="true">
+            <use href="#pfFolha" transform="scale(1)"/>
+        </svg>
+    </div>
+    <div class="busca-resultados" id="buscaResultados" role="listbox"></div>
+</div>
+
+<script>
+    var INDICE_BUSCA = __INDICE__;
+    document.addEventListener("DOMContentLoaded", function() {
+        var mapa = __MAPA__, cluster = __CLUSTER__;
+        var entrada = document.getElementById('buscaEntrada');
+        var caixaRes = document.getElementById('buscaResultados');
+        var limpar = document.getElementById('buscaLimpar');
+        var ativo = -1, atuais = [];
+
+        // Coloca a barra entre o título e a rosa dos ventos; se não couber, ela desce para baixo do título.
+        var barra = document.getElementById('buscaAtlas');
+        function posicionar() {
+            var t = document.querySelector('.map-title'), r = document.getElementById('rosaVentos');
+            if (!t) { barra.style.visibility = 'visible'; return; }
+            var bt = t.getBoundingClientRect();
+            var limite = r ? r.getBoundingClientRect().left : window.innerWidth;
+            var livre = limite - bt.right - 28;
+            if (livre >= 190) {
+                var larg = Math.min(270, livre);
+                barra.classList.remove('abaixo');
+                barra.style.width = larg + 'px';
+                barra.style.left = (limite - 18 - larg) + 'px';   /* encostada à rosa dos ventos, longe do título */
+                barra.style.top = (bt.top + (bt.height - barra.querySelector('.busca-caixa').offsetHeight) / 2) + 'px';
+            } else {
+                barra.classList.add('abaixo');
+                barra.style.left = ''; barra.style.width = Math.min(300, window.innerWidth * 0.62) + 'px';
+                barra.style.top = (bt.bottom + 6) + 'px';
+            }
+            barra.style.visibility = 'visible';
+            var z = document.querySelector('.leaflet-control-zoom'), cam = document.querySelector('.leaflet-control-layers'),
+                pe = document.getElementById('leafBtn');
+            if (z && cam && pe) {
+                var rz = z.getBoundingClientRect(), rc = cam.getBoundingClientRect();
+                pe.style.left = rz.left + 'px';
+                pe.style.top = Math.max(rz.bottom + 8, (rz.bottom + rc.top) / 2 - pe.offsetHeight / 2) + 'px';
+            }
+        }
+        posicionar();
+        window.addEventListener('resize', posicionar);
+        window.addEventListener('load', posicionar);
+
+        function norm(s) {
+            return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        INDICE_BUSCA.forEach(function(e) { e._t = norm(e.l + ' ' + (e.s || '') + ' ' + (e.k || '')); e._l = norm(e.l); });
+
+        var NOME_TIPO = { mun: 'Município', pt: 'Registro', ti: 'Terra Indígena', rio: 'Rio' };
+        var PESO_TIPO = { mun: 3, ti: 3, rio: 3, pt: 0 };
+
+        function buscar(q) {
+            var nq = norm(q);
+            if (nq.length < 2) return [];
+            var termos = nq.split(' ');
+            var achados = [];
+            INDICE_BUSCA.forEach(function(e) {
+                for (var i = 0; i < termos.length; i++) { if (e._t.indexOf(termos[i]) < 0) return; }
+                var p = PESO_TIPO[e.tp] || 0;
+                if (e._l.indexOf(nq) === 0) p += 4; else if (e._l.indexOf(nq) >= 0) p += 2;
+                achados.push({ e: e, p: p });
+            });
+            achados.sort(function(a, b) { return b.p - a.p || (b.e.o || 0) - (a.e.o || 0); });
+            return achados.slice(0, 40).map(function(a) { return a.e; });
+        }
+
+        function esc(s) {
+            return String(s || '').replace(/[&<>"']/g, function(c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function mostrar(lista, q) {
+            atuais = lista; ativo = -1;
+            if (norm(q).length < 2) { caixaRes.style.display = 'none'; entrada.setAttribute('aria-expanded', 'false'); return; }
+            if (!lista.length) {
+                caixaRes.innerHTML = '<div class="busca-vazio">Nada encontrado para “' + esc(q) + '”.</div>';
+            } else {
+                caixaRes.innerHTML = lista.map(function(e, i) {
+                    return '<div class="busca-item" role="option" data-i="' + i + '">' +
+                        '<div class="bi-topo"><span class="bi-rotulo">' + esc(e.l) + '</span>' +
+                        '<span class="bi-tipo t-' + e.tp + '">' + NOME_TIPO[e.tp] + '</span></div>' +
+                        (e.s ? '<div class="bi-sub">' + esc(e.s) + '</div>' : '') + '</div>';
+                }).join('') + (lista.length >= 40 ? '<div class="busca-rodape">Mostrando os 40 primeiros. Refine a busca.</div>' : '');
+            }
+            caixaRes.style.display = 'block';
+            entrada.setAttribute('aria-expanded', 'true');
+        }
+
+        function marcar(i) {
+            var itens = caixaRes.querySelectorAll('.busca-item');
+            itens.forEach(function(el) { el.classList.remove('ativo'); });
+            if (i >= 0 && itens[i]) { itens[i].classList.add('ativo'); itens[i].scrollIntoView({ block: 'nearest' }); }
+            ativo = i;
+        }
+
+        function ir(e) {
+            caixaRes.style.display = 'none';
+            entrada.setAttribute('aria-expanded', 'false');
+            entrada.blur();
+            if (e.tp === 'pt') {
+                var m = window[e.m];
+                if (m) cluster.zoomToShowLayer(m, function() { m.openPopup(); });
+            } else if (e.b) {
+                var b = L.latLngBounds(e.b);
+                if (b.getNorthEast().distanceTo(b.getSouthWest()) < 2000) mapa.setView(b.getCenter(), 11);
+                else mapa.fitBounds(b, { padding: [40, 40], maxZoom: 11 });
+            }
+        }
+
+        entrada.addEventListener('input', function() {
+            limpar.style.display = entrada.value ? 'block' : 'none';
+            mostrar(buscar(entrada.value), entrada.value);
+        });
+        entrada.addEventListener('focus', function() { if (entrada.value) mostrar(buscar(entrada.value), entrada.value); });
+        entrada.addEventListener('keydown', function(ev) {
+            if (ev.key === 'ArrowDown') { ev.preventDefault(); marcar(Math.min(ativo + 1, atuais.length - 1)); }
+            else if (ev.key === 'ArrowUp') { ev.preventDefault(); marcar(Math.max(ativo - 1, 0)); }
+            else if (ev.key === 'Enter') { ev.preventDefault(); if (atuais.length) ir(atuais[ativo >= 0 ? ativo : 0]); }
+            else if (ev.key === 'Escape') { caixaRes.style.display = 'none'; entrada.blur(); }
+        });
+        caixaRes.addEventListener('mousedown', function(ev) {
+            var el = ev.target.closest('.busca-item');
+            if (el) { ev.preventDefault(); ir(atuais[+el.getAttribute('data-i')]); }
+        });
+        limpar.addEventListener('click', function() {
+            entrada.value = ''; limpar.style.display = 'none'; mostrar([], ''); entrada.focus();
+        });
+        document.addEventListener('click', function(ev) {
+            if (!document.getElementById('buscaAtlas').contains(ev.target)) caixaRes.style.display = 'none';
+        });
+        // Arrastar ou rolar sobre a busca não deve mexer no mapa
+        if (window.L && L.DomEvent) {
+            L.DomEvent.disableClickPropagation(document.getElementById('buscaAtlas'));
+            L.DomEvent.disableScrollPropagation(document.getElementById('buscaAtlas'));
+        }
+    });
+</script>
