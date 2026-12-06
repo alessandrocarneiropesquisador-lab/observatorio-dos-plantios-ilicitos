@@ -219,6 +219,7 @@ DE_NOME_PARA_SIGLA = {
     'rondônia': 'RO', 'roraima': 'RR', 'santa catarina': 'SC', 'são paulo': 'SP',
     'sergipe': 'SE', 'tocantins': 'TO'
 }
+NOME_UF = {v: k.title() for k, v in DE_NOME_PARA_SIGLA.items()}
 
 # Normalizando a coluna 'Estado' da sua matriz original
 df_explodido['estado_match'] = df_explodido['Estado'].astype(str).str.lower().str.strip().map(DE_NOME_PARA_SIGLA)
@@ -382,6 +383,7 @@ if os.path.exists('tis_alerta.geojson'):
 ICON_LEAF = "https://img.icons8.com/color/48/marijuana-leaf.png" 
 codigo_cluster_js = f"function(c) {{ return L.divIcon({{ html: '<div style=\"background-image: url({ICON_LEAF}); background-size: cover; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-family: Arial; font-weight: 900; color: #000; font-size: 13px; filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.4));\">' + c.getChildCount() + '</div>', className: 'custom-cluster-leaf', iconSize: L.point(50, 50) }}); }}"
 marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
+BUSCA_PONTOS = []  # índice da barra de pesquisa (um item por ponto do mapa)
 for index, row in df_mapa.iterrows():
     local_base = str(row.get('municipio_lista', 'Desconhecido')).title()
     local_exato = f"{local_base} - {str(row.get('sigla_uf', '??'))}" 
@@ -440,12 +442,56 @@ for index, row in df_mapa.iterrows():
     
     html_popup = f"<div style='font-family: Arial; width: 100%; max-width: 300px; font-size: 12px; line-height: 1.6; color: #333; overflow-wrap: break-word;'><h4 style='color: #1a1a1a; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; font-weight: 900;'>{titulo}</h4>{alerta_extra}{alerta_simultaneidade}{alerta_indigena}{alerta_fluvial}<div style='border-top: 2px solid #1a1a1a; border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 10px; font-size: 12px;'><div style='margin-bottom: 4px;'>📍 <b>Local:</b> {local_exato}</div><div style='margin-bottom: 4px;'>📅 <b>Data:</b> {data_op}</div><div style='margin-bottom: 4px;'>🚓 <b>Agência:</b> {instituicao}</div><div style='margin-bottom: 4px;'>🌿 <b>Pés Erradicados:</b> {qtd}</div><div style='margin-bottom: 4px;'>📦 <b>Maconha Prensada:</b> {prensado}</div><div style='margin-bottom: 4px;'><img src='pistola.png' style='width: 16px; height: auto; vertical-align: middle; margin-right: 4px; padding-bottom: 2px;'> <b>Armamento:</b> {armas}</div></div><div style='background: #f8f9fa; padding: 12px; margin: 10px 0; border-left: 4px solid #27ae60; max-height: 140px; overflow-y: auto; text-align: justify; font-size: 11px;'>{resumo}</div><a href='{link}' target='_blank' style='display: block; text-align: center; background: #1a1a1a; color: white; padding: 10px; text-decoration: none; font-weight: bold; border-radius: 4px; border: 1px solid #000;'>🔗 ACESSAR FONTE DOCUMENTAL</a></div>"
 
-    folium.Marker(
+    _mk = folium.Marker(
         location=[row['latitude'], row['longitude']], 
         icon=folium.CustomIcon(ICON_LEAF, icon_size=(35, 35)), 
         tooltip=folium.Tooltip(html_tooltip, sticky=False, direction='auto'), 
         popup=folium.Popup(html_popup, max_width=350)
     ).add_to(marker_cluster)
+    _m_data = re.search(r'(\d{1,2})/(\d{1,2})/(\d{4})', data_op)
+    _extra = []
+    if _ti: _extra.append('terra indigena territorio originario ' + _ti['terras_indigenas'])
+    if _fl: _extra.append('fluvial ilha rio' if _fl['tipo'] == 'fluvial' else 'embarcacao barco balsa apreensao')
+    BUSCA_PONTOS.append({
+        'tp': 'pt', 'm': _mk.get_name(),
+        'l': f"{local_exato} · {data_op}",
+        's': titulo[:140],
+        'k': ' '.join([NOME_UF.get(str(row.get('sigla_uf', '')), ''), instituicao, qtd,
+                       str(row.get('localidade onde foi encontrado o plantio', '')).replace('nan', ''), resumo[:500]] + _extra),
+        'o': int(_m_data.group(3) + _m_data.group(2).zfill(2) + _m_data.group(1).zfill(2)) if _m_data else 0,
+        'mun': f"{str(row.get('municipio_match', '')).title()} - {str(row.get('sigla_uf', ''))}",
+        'lat': float(row['latitude']), 'lon': float(row['longitude']),
+    })
+
+# ---------- Índice da barra de pesquisa ----------
+_por_mun = {}
+for _b in BUSCA_PONTOS:
+    _por_mun.setdefault(_b['mun'], []).append(_b)
+INDICE_BUSCA = []
+for _mun, _lst in _por_mun.items():
+    _la = [x['lat'] for x in _lst]; _lo = [x['lon'] for x in _lst]
+    _uf = _mun.rsplit(' - ', 1)[-1]
+    INDICE_BUSCA.append({'tp': 'mun', 'l': _mun, 's': f"{len(_lst)} registro(s) no Atlas", 'k': NOME_UF.get(_uf, ''),
+                         'b': [[min(_la), min(_lo)], [max(_la), max(_lo)]]})
+for _b in BUSCA_PONTOS:
+    INDICE_BUSCA.append({k: _b[k] for k in ('tp', 'm', 'l', 's', 'k', 'o')})
+if os.path.exists('tis_alerta.geojson'):
+    with open('tis_alerta.geojson', encoding='utf-8') as _f:
+        _tis_b = json.load(_f)
+    _ti_b = {}
+    for _ft in _tis_b['features']:
+        _nm = _ft['properties']['terra_indigena']
+        _ti_b.setdefault(_nm, {'p': _ft['properties'], 'g': []})['g'].append(shape(_ft['geometry']))
+    for _nm, _d in _ti_b.items():
+        _bx = unary_union(_d['g']).bounds
+        INDICE_BUSCA.append({'tp': 'ti', 'l': f"TI {_nm}", 's': f"{_d['p']['etnia']} · {_d['p']['fase']} (FUNAI) · {_d['p']['municipios']} / {_d['p']['uf']}",
+                             'k': 'terra indigena', 'b': [[_bx[1], _bx[0]], [_bx[3], _bx[2]]]})
+if os.path.exists('rio_sao_francisco.geojson'):
+    with open('rio_sao_francisco.geojson', encoding='utf-8') as _f:
+        _bx = shape(json.load(_f)['features'][0]['geometry']).bounds
+    INDICE_BUSCA.append({'tp': 'rio', 'l': 'Rio São Francisco', 's': 'Traçado oficial da ANA (BHO 2017)', 'k': 'velho chico fluvial',
+                         'b': [[_bx[1], _bx[0]], [_bx[3], _bx[2]]]})
+logger.info(f"Barra de pesquisa: {len(INDICE_BUSCA)} itens no índice ({len(BUSCA_PONTOS)} pontos, {len(_por_mun)} municípios).")
 
 # =========================================================================================
 # 5. UI ESTÁTICA, CO-BRANDING INSTITUCIONAL E ACABAMENTO DE ALTO PADRÃO
@@ -488,15 +534,13 @@ elementos_interface = f"""
         }}
         .credits-box:hover {{ opacity: 0.10; }}
         .leaf-btn {{
-            position: fixed; top: 92px; left: 14px; z-index: 1000; display: block;
-            width: 64px; height: 64px; padding: 5px; box-sizing: content-box;
-            background: rgba(255,255,255,0.85); border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            text-decoration: none; transition: transform .2s ease, box-shadow .2s ease;
+            position: fixed; top: 86px; left: 12px; z-index: 1000; display: flex; flex-direction: column; align-items: center;
+            width: 66px; text-decoration: none; transition: transform .2s ease; transform-origin: 50% 100%;
         }}
-        .leaf-btn:hover {{ transform: scale(1.08); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }}
-        .leaf-btn:hover .leaf-blade {{ fill: url(#leafHover); }}
-        .leaf-btn svg {{ display: block; width: 100%; height: 100%; }}
-        .leaf-btn .leaf-label {{ pointer-events: none; }}
+        .leaf-btn svg {{ display: block; width: 62px; height: 82px; overflow: visible;
+            filter: drop-shadow(0 1px 1px rgba(255,255,255,0.9)); transition: filter .2s ease; }}
+        .leaf-btn:hover {{ transform: scale(1.07); }}
+        .leaf-btn:hover svg {{ filter: drop-shadow(0 0 4px rgba(102,187,106,0.85)); }}
 
       /* =========================================================
            MOTOR DE RESPONSIVIDADE (MOBILE OVERRIDE V5)
@@ -520,8 +564,8 @@ elementos_interface = f"""
             
             .credits-box {{ bottom: 5px; right: 5px; width: 110px; padding: 4px; font-size: 6px; line-height: 1.1; }}
             
-            .leaf-btn {{ top: 70px; left: 5px; width: 40px; height: 40px; padding: 3px; }}
-            .leaf-btn .leaf-label {{ font-size: 11px; }}
+            .leaf-btn {{ top: 62px; left: 4px; width: 44px; }}
+            .leaf-btn svg {{ width: 38px; height: 50px; }}
             .leaflet-control-zoom a {{ width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 12px !important; }}
             .leaflet-control-zoom {{ margin-top: 5px !important; margin-left: 5px !important; }}
             .leaflet-control-mouseposition {{ display: none !important; }}
@@ -581,32 +625,68 @@ elementos_interface = f"""
 
     <a class="leaf-btn" id="leafBtn" href="dashboard.html" target="_blank" rel="noopener noreferrer"
        title="Abrir o dashboard estatístico do Atlas (descritiva e inferencial por UF)" aria-label="Dashboard estatístico">
-        <svg viewBox="-60 -60 120 120" aria-hidden="true">
-            <defs>
-                <linearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#43a047"/><stop offset="100%" stop-color="#1b5e20"/>
-                </linearGradient>
-                <linearGradient id="leafHover" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#66bb6a"/><stop offset="100%" stop-color="#2e7d32"/>
-                </linearGradient>
-                <path id="leafBlade" d="M0,0 C-2.5,-6 -5,-12 -6,-18 L-9,-20 L-7,-25 L-10,-28 L-7,-33 L-9,-37 L-6,-41 L-7,-45 L-4,-48 L-4,-51 L0,-55 L4,-51 L4,-48 L7,-45 L6,-41 L9,-37 L7,-33 L10,-28 L7,-25 L9,-20 L6,-18 C5,-12 2.5,-6 0,0 Z"/>
-            </defs>
-            <circle r="56" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
-            <g transform="translate(0,12)" stroke="#0f3d13" stroke-width="0.6" stroke-linejoin="round">
-                <line x1="0" y1="0" x2="0" y2="16" stroke="#1b5e20" stroke-width="2.4" stroke-linecap="round"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(-96) scale(0.48)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(96) scale(0.48)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(-62) scale(0.72)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(62) scale(0.72)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(-30) scale(0.9)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(30) scale(0.9)"/>
-                <use href="#leafBlade" class="leaf-blade" fill="url(#leafGrad)" transform="rotate(0) scale(1)"/>
+        <svg viewBox="0 0 100 132" aria-hidden="true">
+          <defs>
+            <linearGradient id="pfGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5cb85c"/><stop offset="55%" stop-color="#2e7d32"/><stop offset="100%" stop-color="#1b5e20"/>
+            </linearGradient>
+            <linearGradient id="pfCaule" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4c8c2b"/><stop offset="100%" stop-color="#2f4f1a"/>
+            </linearGradient>
+            <!-- folíolo serrilhado: base em (0,0), ponta em (0,-55) -->
+            <path id="pfBlade" d="M0,0 C-1.6,-5 -3.6,-11 -4.9,-17 L-6.6,-18.6 L-5.6,-22.6 L-7.4,-25.4 L-5.8,-29.4 L-7.2,-32.6 L-5.2,-36.2 L-6,-39.8 L-3.8,-43 L-3.8,-46.4 L-1.8,-49.6 L0,-55 L1.8,-49.6 L3.8,-46.4 L3.8,-43 L6,-39.8 L5.2,-36.2 L7.2,-32.6 L5.8,-29.4 L7.4,-25.4 L5.6,-22.6 L6.6,-18.6 L4.9,-17 C3.6,-11 1.6,-5 0,0 Z"/>
+            <!-- folha completa de 7 folíolos -->
+            <g id="pfFolha" fill="url(#pfGrad)" stroke="#0f3d13" stroke-width="0.9" stroke-linejoin="round">
+              <use href="#pfBlade" transform="rotate(-92) scale(0.42)"/>
+              <use href="#pfBlade" transform="rotate(92) scale(0.42)"/>
+              <use href="#pfBlade" transform="rotate(-60) scale(0.66)"/>
+              <use href="#pfBlade" transform="rotate(60) scale(0.66)"/>
+              <use href="#pfBlade" transform="rotate(-29) scale(0.86)"/>
+              <use href="#pfBlade" transform="rotate(29) scale(0.86)"/>
+              <use href="#pfBlade" transform="scale(1)"/>
             </g>
-            <text class="leaf-label" y="47" text-anchor="middle" font-family="Arial" font-size="8.5" font-weight="900" fill="#1a1a1a" letter-spacing="0.4">DASHBOARD</text>
+            <filter id="pfSombra" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+          <g filter="url(#pfSombra)">
+            <ellipse cx="50" cy="122" rx="15" ry="2.4" fill="#000" opacity="0.16"/>
+            <g stroke="url(#pfCaule)" stroke-linecap="round" fill="none">
+              <path d="M50,122 C49.3,102 50.7,72 50,22" stroke-width="3"/>
+              <path d="M49.8,106 C43,103 36,98 28,92" stroke-width="1.8"/>
+              <path d="M50.2,106 C57,103 64,98 72,92" stroke-width="1.8"/>
+              <path d="M49.8,88 C44,85 38,80 32,74" stroke-width="1.6"/>
+              <path d="M50.2,88 C56,85 62,80 68,74" stroke-width="1.6"/>
+              <path d="M49.9,70 C45.5,67 41.5,62 37,57" stroke-width="1.4"/>
+              <path d="M50.1,70 C54.5,67 58.5,62 63,57" stroke-width="1.4"/>
+              <path d="M49.9,52 C47,49.5 44.5,46 42,42" stroke-width="1.2"/>
+              <path d="M50.1,52 C53,49.5 55.5,46 58,42" stroke-width="1.2"/>
+            </g>
+            <use href="#pfFolha" transform="translate(28,92) rotate(-56) scale(0.46)"/>
+            <use href="#pfFolha" transform="translate(72,92) rotate(56) scale(0.46)"/>
+            <use href="#pfFolha" transform="translate(50,106) rotate(-8) scale(0.2)"/>
+            <use href="#pfFolha" transform="translate(32,74) rotate(-48) scale(0.42)"/>
+            <use href="#pfFolha" transform="translate(68,74) rotate(48) scale(0.42)"/>
+            <use href="#pfFolha" transform="translate(50,88) rotate(8) scale(0.19)"/>
+            <use href="#pfFolha" transform="translate(37,57) rotate(-40) scale(0.36)"/>
+            <use href="#pfFolha" transform="translate(63,57) rotate(40) scale(0.36)"/>
+            <use href="#pfFolha" transform="translate(50,70) rotate(-6) scale(0.18)"/>
+            <use href="#pfFolha" transform="translate(42,42) rotate(-30) scale(0.29)"/>
+            <use href="#pfFolha" transform="translate(58,42) rotate(30) scale(0.29)"/>
+            <use href="#pfFolha" transform="translate(50,24) scale(0.36)"/>
+          </g>
         </svg>
     </a>
 """
 mapa.get_root().html.add_child(folium.Element(elementos_interface))
+
+# Barra de pesquisa (HTML/CSS/JS em busca_mapa.html; o índice é gerado acima)
+if os.path.exists('busca_mapa.html'):
+    with open('busca_mapa.html', encoding='utf-8') as _f:
+        _busca = _f.read()
+    _busca = (_busca.replace('__INDICE__', json.dumps(INDICE_BUSCA, ensure_ascii=False).replace('</', '<\\/'))
+                    .replace('__MAPA__', mapa.get_name()).replace('__CLUSTER__', marker_cluster.get_name()))
+    mapa.get_root().html.add_child(folium.Element(_busca))
 
 nome_mapa = mapa.get_name()
 trava_centro_js = f"""
