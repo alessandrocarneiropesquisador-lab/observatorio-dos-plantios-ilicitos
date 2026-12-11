@@ -129,6 +129,11 @@ _norm_link = lambda col: col.astype(str).str.strip().str.lower().str.replace(r'#
 LINKS_DESCARTADOS = set()
 if os.path.exists(ARQ_EVENTOS_REPETIDOS):
     LINKS_DESCARTADOS = set(_norm_link(pd.read_csv(ARQ_EVENTOS_REPETIDOS, dtype=str)['link_descartado']))
+# Registros cuja matéria não foi localizada (registros_excluidos.csv): saem do Atlas até a fonte aparecer.
+ARQ_EXCLUIDOS = 'registros_excluidos.csv'
+LINKS_EXCLUIDOS = set()
+if os.path.exists(ARQ_EXCLUIDOS):
+    LINKS_EXCLUIDOS = set(_norm_link(pd.read_csv(ARQ_EXCLUIDOS, dtype=str)['link']))
 # Alerta de Terra Indígena: lista conferida (matéria diz que foi em TI + TI confirmada na base da FUNAI).
 # Chave: link da notícia + município do ponto. Busca por palavra no texto não basta (gera falso alerta).
 ARQ_ALERTAS_TI = 'alertas_ti.csv'
@@ -308,6 +313,10 @@ _fora = _norm_link(df_mapa['Link de acesso']).isin(LINKS_DESCARTADOS)
 if _fora.any():
     logger.info(f"Eventos repetidos: {int(_fora.sum())} pontos retirados conforme '{ARQ_EVENTOS_REPETIDOS}'.")
     df_mapa = df_mapa[~_fora].copy()
+_sem_fonte = _norm_link(df_mapa['Link de acesso']).isin(LINKS_EXCLUIDOS)
+if _sem_fonte.any():
+    logger.info(f"Matéria não localizada: {int(_sem_fonte.sum())} pontos retirados conforme '{ARQ_EXCLUIDOS}'.")
+    df_mapa = df_mapa[~_sem_fonte].copy()
 
 # Trava de repetição por ponto. A mesma notícia chega dos dois arquivos de origem com o campo
 # 'município' redigido de formas diferentes ("Curaçá, Abaré" x "Entre Curaçá e Abaré") e por isso
