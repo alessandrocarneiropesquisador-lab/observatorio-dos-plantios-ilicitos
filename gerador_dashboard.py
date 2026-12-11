@@ -179,7 +179,9 @@ def montar_eventos():
     if os.path.exists(ARQ_COMPLEMENTAR):
         comp = pd.read_csv(ARQ_COMPLEMENTAR, dtype=str)
         comp.columns = comp.columns.str.strip()
-        comp['origem'] = 'Busca complementar'
+        # Inserção manual do pesquisador é coleta corrente, não busca dirigida para preencher lacuna
+        comp['origem'] = np.where(comp['origem_coleta'].fillna('').str.startswith('Inserção manual'),
+                                  'Base do Observatório', 'Busca complementar')
         base = pd.concat([base, comp], ignore_index=True)
     logger.info(f"Registros lidos: {n0} linhas brutas, {len(base)} depois da chave de duplicatas do Atlas.")
 

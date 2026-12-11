@@ -39,14 +39,14 @@ O script `gerador_mapa.py` lê as bases, harmoniza nomes de municípios e UFs, a
 
 - **Regra geral:** o ponto fica na sede do município citado na matéria (coordenadas do IBGE, via repositório `kelvins/municipios-brasileiros`). O popup informa a precisão do ponto (município, bairro ou terra indígena).
 - **Coordenada própria (`coordenadas_proprias.csv`):** só quando a matéria identifica o lugar sem ambiguidade (por exemplo, uma ilha ou aldeia nomeada) e o lugar foi conferido em base cartográfica. Cada linha registra a precisão, o nome do lugar e a fonte da coordenada; o popup mostra "Posição do ponto".
-- **Operações em vários municípios:** cada município citado recebe um ponto, e o popup traz o aviso "Abrangência compartilhada" com a lista completa.
+- **Operações em vários municípios:** cada município citado recebe um ponto, e o popup traz o aviso "Abrangência compartilhada" com a lista completa. Em `dados_complementares.csv`, os municípios vão na mesma célula, separados por ` | `; no dashboard a operação conta uma vez só.
 - **Sem coordenada:** registros cujo município não pôde ser identificado ficam fora do mapa e são listados em `sem_coordenada.csv`.
 
 ### 🪶 Alerta de Terra Indígena
 
 O aviso "Território originário" aparece **somente** nos pontos listados em `alertas_ti.csv`: a matéria afirma que o plantio estava em terra indígena **e** a TI citada consta da base oficial da FUNAI (`tis_poligonais`). A lista registra a TI, a fase do procedimento na FUNAI e o trecho da matéria que sustenta o alerta.
 
-Os polígonos oficiais dessas TIs estão em `tis_alerta.geojson` (geometria simplificada para exibição) e aparecem como camada do mapa. O ponto na sede do município, sozinho, nunca basta para dizer que a roça estava dentro da TI.
+Os polígonos oficiais dessas TIs estão em `tis_alerta.geojson` (geometria simplificada para exibição) e aparecem como camada do mapa. O da TI Apyterewa veio dos dados da FUNAI republicados pelo INPE (TerraBrasilis). O ponto na sede do município, sozinho, nunca basta para dizer que a roça estava dentro da TI.
 
 ### 🌊 Alerta fluvial
 
@@ -55,14 +55,14 @@ Os polígonos oficiais dessas TIs estão em `tis_alerta.geojson` (geometria simp
 - **`fluvial`:** a matéria diz que o plantio estava em ilha ou na margem de rio.
 - **`embarcacao`:** apreensão de droga em barco ou balsa; não é plantio e recebe um rótulo próprio.
 
-Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa operação com vários municípios, o alerta vai só para os municípios efetivamente banhados pelo rio, conferidos no traçado oficial da ANA (Base Hidrográfica Ottocodificada 2017, escala 1:50.000, curso d'água 76). Esse traçado está em `rio_sao_francisco.geojson` e aparece como camada do mapa. A base da ANA serve como contexto e filtro, nunca para inventar rota de escoamento.
+Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa operação com vários municípios, o alerta vai só para os municípios efetivamente banhados pelo rio, conferidos no traçado oficial da ANA (Base Hidrográfica Ottocodificada 2017, escala 1:50.000, curso d'água 76). Esse traçado está em `rio_sao_francisco.geojson` e aparece como camada do mapa. A mesma camada mostra os demais rios e riachos que as matérias relacionam a erradicações (`rios_citados.geojson`: Canindé, Jacaré-Guaçu, Abacaxis, Riacho Pequeno, Riacho Madeira e Riacho do Olho-d'Água; ANA, BHO 6, 2022). Estar na camada não gera alerta: o alerta exige plantio em ilha ou margem. A base da ANA serve como contexto e filtro, nunca para inventar rota de escoamento.
 
 ### 🗺️ Demais elementos do mapa
 
 - Máscara fora do território brasileiro e travamento do enquadramento no Brasil.
 - Polígono da área de concentração histórica (Submédio São Francisco).
-- Seletor de camadas: erradicações, terras indígenas citadas (FUNAI) e rio São Francisco (ANA).
-- Barra de pesquisa ao lado do título: busca municípios, pontos (por data, agência, localidade ou trecho do resumo), terras indígenas e o rio São Francisco; ao escolher um resultado, o mapa vai até ele e abre o popup. A interface da barra e o tema verde ficam em `busca_mapa.html`, e o índice de busca é montado pelo `gerador_mapa.py` a cada execução.
+- Seletor de camadas: erradicações, terras indígenas citadas (FUNAI) e rios citados nas matérias (ANA).
+- Barra de pesquisa ao lado do título: busca municípios, pontos (por data, agência, localidade ou trecho do resumo), terras indígenas e rios citados; ao escolher um resultado, o mapa vai até ele e abre o popup. A interface da barra e o tema verde ficam em `busca_mapa.html`, e o índice de busca é montado pelo `gerador_mapa.py` a cada execução.
 - Ícone de pé de cannabis (entre o zoom e o seletor de camadas) que leva ao dashboard.
 
 ---
@@ -114,6 +114,7 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 │   Camadas geográficas (simplificadas para exibição)
 ├── tis_alerta.geojson           # polígonos FUNAI das terras indígenas citadas
 ├── rio_sao_francisco.geojson    # traçado do rio São Francisco (ANA, BHO 2017)
+├── rios_citados.geojson         # demais rios e riachos citados nas matérias (ANA, BHO 6)
 │
 │   Saídas de auditoria (regravadas a cada execução)
 ├── eventos_dashboard.csv        # um registro por linha: se virou evento e por qual regra

@@ -196,9 +196,10 @@ def montar_lista(texto):
 
 col_alvo = next((c for c in df_base.columns if 'municipio' in c.lower() or 'município' in c.lower()), None)
 df_base['municipio_lista'] = df_base[col_alvo].apply(montar_lista)
-# Registros complementares já trazem um município único e limpo: não passam pela rotina de limpeza textual
+# Registros complementares já trazem o município limpo: não passam pela rotina de limpeza textual.
+# Operação em vários municípios: nomes separados por ' | ' (um ponto por município, uma linha só no dashboard).
 _comp = df_base['origem_coleta'].notna()
-df_base.loc[_comp, 'municipio_lista'] = df_base.loc[_comp, col_alvo].apply(lambda x: [str(x).strip()])
+df_base.loc[_comp, 'municipio_lista'] = df_base.loc[_comp, col_alvo].apply(lambda x: [m.strip() for m in str(x).split('|')])
 df_base['municipios_envolvidos'] = df_base['municipio_lista'].apply(lambda x: " | ".join([str(c).upper() for c in x]))
 df_base['num_cidades_operacao'] = df_base['municipio_lista'].apply(len)
 
@@ -357,12 +358,24 @@ folium.Polygon(
 if os.path.exists('rio_sao_francisco.geojson'):
     with open('rio_sao_francisco.geojson', encoding='utf-8') as _f:
         _rio = json.load(_f)
-    _camada_rio = folium.FeatureGroup(name='Rio São Francisco (ANA)', show=True).add_to(mapa)
+    _camada_rio = folium.FeatureGroup(name='Rios citados nas matérias (ANA)', show=True).add_to(mapa)
     folium.GeoJson(
         _rio,
         style_function=lambda x: {'color': '#1f6fb2', 'weight': 3, 'opacity': 0.7, 'className': 'camada-rio'},
         tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Rio São Francisco</b><br>Traçado: ANA, Base Hidrográfica Ottocodificada 2017</div>", sticky=True)
     ).add_to(_camada_rio)
+    # Demais rios e riachos que as matérias relacionam a erradicações (ANA, BHO 6). Estar na camada não gera
+    # alerta fluvial: o alerta continua dependendo de alertas_fluviais.csv (plantio em ilha ou margem).
+    if os.path.exists('rios_citados.geojson'):
+        with open('rios_citados.geojson', encoding='utf-8') as _f:
+            _rios = json.load(_f)
+        for _ft in _rios['features']:
+            _pr = _ft['properties']
+            folium.GeoJson(
+                _ft,
+                style_function=lambda x: {'color': '#1f6fb2', 'weight': 3, 'opacity': 0.7, 'className': 'camada-rio'},
+                tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px;'><b>{_pr['nome']}</b><br>Citado em: {_pr['local_citado']}<br>Traçado: ANA, Base Hidrográfica Ottocodificada (BHO 6)</div>", sticky=True)
+            ).add_to(_camada_rio)
 
 # Terras indígenas citadas nos alertas: polígonos oficiais da FUNAI (geometria simplificada para exibição)
 if os.path.exists('tis_alerta.geojson'):
@@ -384,6 +397,10 @@ ICON_LEAF = "https://img.icons8.com/color/48/marijuana-leaf.png"
 codigo_cluster_js = f"function(c) {{ return L.divIcon({{ html: '<div style=\"background-image: url({ICON_LEAF}); background-size: cover; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-family: Arial; font-weight: 900; color: #000; font-size: 13px; filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.4));\">' + c.getChildCount() + '</div>', className: 'custom-cluster-leaf', iconSize: L.point(50, 50) }}); }}"
 marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
 BUSCA_PONTOS = []  # índice da barra de pesquisa (um item por ponto do mapa)
+# Célula vazia recebe o texto padrão. Não usar .replace('nan', ...): quebra palavras como "financiamento".
+def _campo(linha, coluna, padrao):
+    v = linha.get(coluna)
+    return padrao if pd.isna(v) or str(v).strip().lower() in ('', 'nan') else str(v)
 for index, row in df_mapa.iterrows():
     local_base = str(row.get('municipio_lista', 'Desconhecido')).title()
     local_exato = f"{local_base} - {str(row.get('sigla_uf', '??'))}" 
@@ -398,18 +415,19 @@ for index, row in df_mapa.iterrows():
     if 'autorização judicial' in tipo_cultivo:
         alerta_extra += "<div style='background: #e8f5e9; color: #1b5e20; padding: 10px; margin-bottom: 12px; border-left: 5px solid #2e7d32; font-family: Arial; font-size: 11px;'><b style='font-size: 12px;'>⚖️ CULTIVO COM AUTORIZAÇÃO JUDICIAL</b><br>Caso de fronteira entre o plantio lícito e a ação repressiva. Não entra na contagem de erradicação.</div>"
     if eh_complementar:
+        _coleta = 'inserção manual do pesquisador' if str(row.get('origem_coleta')).startswith('Inserção manual') else 'busca complementar dirigida'
         _prec = str(row.get('precisao_local')).strip() if pd.notna(row.get('precisao_local')) and str(row.get('precisao_local')).strip() else ('bairro' if pd.notna(row.get('lat_bairro')) else 'município')
-        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>{('<b>Tipo:</b> ' + tipo_cultivo + ' · ') if tipo_cultivo.strip() else ''}<b>Precisão:</b> {_prec} · <b>Coleta:</b> busca complementar dirigida</div>"
+        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>{('<b>Tipo:</b> ' + tipo_cultivo + ' · ') if tipo_cultivo.strip() else ''}<b>Precisão:</b> {_prec} · <b>Coleta:</b> {_coleta}</div>"
 
     if pd.notna(row.get('local_preciso')) and row.get('local_preciso'):
         alerta_extra += f"<div style='color: #000; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>📌 <b>Posição do ponto:</b> {row['local_preciso']}</div>"
-    instituicao = str(row.get('Instituição que efetuou a apreensao', 'Não informada')).replace('nan', 'Não informada')
-    qtd = str(row.get('Quantidade de pés encontrados', 'Não especificado')).replace('nan', 'Não especificado')
-    prensado = str(row.get('quantidade prensada (embalada)', 'Não informada')).replace('nan', 'Não informada')
-    armas = str(row.get('armas apreendidas', 'Não informada')).replace('nan', 'Não informada')
-    titulo = str(row.get('Titulo da reportagem', 'Registo sem título')).replace('nan', 'Sem título')
-    resumo = str(row.get('resumo', 'Resumo indisponível.')).replace('nan', 'Resumo indisponível.')
-    link = str(row.get('Link de acesso', '#')).replace('nan', '#')
+    instituicao = _campo(row, 'Instituição que efetuou a apreensao', 'Não informada')
+    qtd = _campo(row, 'Quantidade de pés encontrados', 'Não especificado')
+    prensado = _campo(row, 'quantidade prensada (embalada)', 'Não informada')
+    armas = _campo(row, 'armas apreendidas', 'Não informada')
+    titulo = _campo(row, 'Titulo da reportagem', 'Sem título')
+    resumo = _campo(row, 'resumo', 'Resumo indisponível.')
+    link = _campo(row, 'Link de acesso', '#')
     num_cidades = row.get('num_cidades_operacao', 1)
 
     alerta_simultaneidade = f"<div style='background: #fdf5e6; color: #856404; padding: 10px; margin-bottom: 12px; border-left: 5px solid #d35400; font-family: Arial; font-size: 11px;'><b style='font-size: 12px;'>⚠️ ABRANGÊNCIA COMPARTILHADA</b><br>Operação abrangeu {num_cidades} municípios:<br><i>{str(row.get('municipios_envolvidos', ''))}</i></div>" if num_cidades > 1 else ""
@@ -457,7 +475,7 @@ for index, row in df_mapa.iterrows():
         'l': f"{local_exato} · {data_op}",
         's': titulo[:140],
         'k': ' '.join([NOME_UF.get(str(row.get('sigla_uf', '')), ''), instituicao, qtd,
-                       str(row.get('localidade onde foi encontrado o plantio', '')).replace('nan', ''), resumo[:500]] + _extra),
+                       _campo(row, 'localidade onde foi encontrado o plantio', ''), resumo[:500]] + _extra),
         'o': int(_m_data.group(3) + _m_data.group(2).zfill(2) + _m_data.group(1).zfill(2)) if _m_data else 0,
         'mun': f"{str(row.get('municipio_match', '')).title()} - {str(row.get('sigla_uf', ''))}",
         'lat': float(row['latitude']), 'lon': float(row['longitude']),
@@ -491,6 +509,13 @@ if os.path.exists('rio_sao_francisco.geojson'):
         _bx = shape(json.load(_f)['features'][0]['geometry']).bounds
     INDICE_BUSCA.append({'tp': 'rio', 'l': 'Rio São Francisco', 's': 'Traçado oficial da ANA (BHO 2017)', 'k': 'velho chico fluvial',
                          'b': [[_bx[1], _bx[0]], [_bx[3], _bx[2]]]})
+if os.path.exists('rios_citados.geojson'):
+    with open('rios_citados.geojson', encoding='utf-8') as _f:
+        _rios_b = json.load(_f)
+    for _ft in _rios_b['features']:
+        _bx = shape(_ft['geometry']).bounds
+        INDICE_BUSCA.append({'tp': 'rio', 'l': _ft['properties']['nome'], 's': f"Citado em: {_ft['properties']['local_citado']} · traçado da ANA (BHO 6)",
+                             'k': _ft['properties']['busca'] + ' fluvial', 'b': [[_bx[1], _bx[0]], [_bx[3], _bx[2]]]})
 logger.info(f"Barra de pesquisa: {len(INDICE_BUSCA)} itens no índice ({len(BUSCA_PONTOS)} pontos, {len(_por_mun)} municípios).")
 
 # =========================================================================================
