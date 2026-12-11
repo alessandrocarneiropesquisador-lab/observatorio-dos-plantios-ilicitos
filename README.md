@@ -62,8 +62,10 @@ Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa opera
 - Máscara fora do território brasileiro e travamento do enquadramento no Brasil.
 - Polígono da área de concentração histórica (Submédio São Francisco).
 - Seletor de camadas: erradicações, terras indígenas citadas (FUNAI) e rios citados nas matérias (ANA).
-- Barra de pesquisa ao lado do título: busca municípios, pontos (por data, agência, localidade ou trecho do resumo), terras indígenas e rios citados; ao escolher um resultado, o mapa vai até ele e abre o popup. A interface da barra e o tema verde ficam em `busca_mapa.html`, e o índice de busca é montado pelo `gerador_mapa.py` a cada execução.
-- Ícone de pé de cannabis (entre o zoom e o seletor de camadas) que leva ao dashboard.
+- Barra de pesquisa ao lado do título: busca municípios, pontos (por data, agência, localidade ou trecho do resumo), terras indígenas e rios citados; ao escolher um resultado, o mapa vai até ele e abre o popup. A interface da barra e o tema visual do Atlas (claro e escuro) ficam em `busca_mapa.html`, e o índice de busca é montado pelo `gerador_mapa.py` a cada execução.
+- Ícone de pé de cannabis (na borda esquerda, acima do seletor de camadas) que leva ao dashboard.
+- Botão de tema claro/escuro ao lado do título, também presente no dashboard. O escuro é o padrão, e a escolha fica salva no navegador.
+- Mapa-base do OpenStreetMap a partir do zoom 6; na vista geral aparecem só o contorno do Brasil e o das UFs.
 
 ---
 
@@ -96,7 +98,8 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 ├── gerador_dashboard.py         # gera os dados do dashboard (dashboard.html)
 ├── index.html                   # Atlas (produto final)
 ├── dashboard.html               # Dashboard (produto final)
-├── busca_mapa.html              # barra de pesquisa e tema visual do Atlas (embutido no index.html)
+├── busca_mapa.html              # barra de pesquisa e temas claro/escuro do Atlas (embutido no index.html)
+├── folha_cannabis.svg           # folha usada nos pontos, agrupamentos e legenda
 │
 │   Bases de ocorrências
 ├── dados_antigos.csv            # base histórica consolidada
