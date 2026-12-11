@@ -5,7 +5,7 @@
 =========================================================================================
 OBSERVATÓRIO DOS PLANTIOS ILÍCITOS NO BRASIL
 Gerador do dashboard estatístico (dashboard.html)
-Pesquisador: Me. Alessandro Carneiro | NEVIDH - UFJF 2026
+Pesquisador: Prof. Me. Alessandro Carneiro | NEVIDH - UFJF 2026
 =========================================================================================
 Lê as mesmas bases do Atlas (dados_antigos.csv, dados_novos.csv, dados_complementares.csv),
 monta a lista de eventos com quantidade de pés, calcula as estatísticas e regrava o bloco
