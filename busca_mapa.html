@@ -1,162 +1,184 @@
-<!-- Barra de pesquisa do Atlas. O gerador_mapa.py troca __INDICE__, __MAPA__ e __CLUSTER__ antes de embutir. -->
+<!-- Interface do Atlas: tema visual e barra de pesquisa. O gerador_mapa.py troca __INDICE__, __MAPA__ e __CLUSTER__ antes de embutir. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
-    /* Barra ao lado do título (entre o título e a rosa dos ventos); o script abaixo calcula a posição.
-       Sem espaço suficiente (telas estreitas), ela desce para baixo do título. */
-    .busca-atlas {
-        position: fixed; top: 10px; left: 0; z-index: 1001; width: 250px; font-family: Arial, sans-serif;
-        visibility: hidden;
+    :root {
+        --fundo: #0f1714; --painel: rgba(24,35,30,.94); --painel-liso: #18231e; --painel-2: #22302a;
+        --borda: #33443c; --texto: #e6ece8; --texto-2: #9db0a6; --verde: #4c9a6a; --verde-claro: #7fd48f;
+        --sombra: 0 4px 16px rgba(0,0,0,.35); --sombra-folha: 0 2px 2px rgba(0,0,0,.5); --esquema: dark; --realce: #7fd48f;
+        --terra: #24362e; --contorno: #86a596; --uf: #5f7a6d; --rio: #56aee2; --ti: #e86057; --area: #e0a83e;
+        --selo: #f2f6f3; --selo-texto: #0f1714; --inativo: #5d6f66;
+        --base: invert(1) hue-rotate(180deg) brightness(.95) contrast(.82) saturate(.45);  /* OpenStreetMap claro -> escuro */
+        --fonte: 'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
     }
+    [data-tema="claro"] {
+        --fundo: #dde5e1; --painel: rgba(255,255,255,.95); --painel-liso: #ffffff; --painel-2: #e9f0ec;
+        --borda: #bccac2; --texto: #17211c; --texto-2: #50605a; --verde: #1f6b43; --verde-claro: #1f6b43;
+        --sombra: 0 3px 12px rgba(20,45,32,.16); --sombra-folha: 0 1px 1px rgba(20,45,32,.3); --esquema: light; --realce: #1f6b43;
+        --terra: #fbfcfb; --contorno: #71897d; --uf: #afbfb7; --rio: #1f6fb2; --ti: #b3261e; --area: #a8690a;
+        --selo: #17211c; --selo-texto: #ffffff; --inativo: #a3b0a9;
+        --base: saturate(.55) contrast(.95);
+    }
+    html, body, .leaflet-container { background: var(--fundo) !important; font-family: var(--fonte) !important; }
+    .leaflet-tile-pane { filter: var(--base); }
+    .mascara { fill: var(--fundo); stroke: var(--fundo); }
+    .brasil-base { fill: var(--terra); stroke: var(--contorno); }
+    .uf-linha { stroke: var(--uf); }
+    .camada-rio { stroke: var(--rio); }
+    .camada-ti { stroke: var(--ti); fill: var(--ti); }
+    .area-conc { stroke: var(--area); fill: var(--area); }
+    .com-base .brasil-base { fill-opacity: 0; }
+
+    /* ---------- Painéis ---------- */
+    .map-title, .painel-info, .busca-caixa, .busca-resultados, .rosa-ventos, .leaflet-bar, .leaflet-control-layers {
+        background: var(--painel) !important; color: var(--texto) !important;
+        border: 1px solid var(--borda) !important; box-shadow: var(--sombra) !important; font-family: var(--fonte);
+    }
+    .map-title {
+        position: fixed; top: 10px; left: 64px; z-index: 1000; height: 44px; box-sizing: border-box; padding: 0 14px;
+        display: flex; align-items: center; gap: 12px; border-radius: 6px; white-space: nowrap; font-size: 14px; font-weight: 600;
+    }
+    .botao-tema {
+        position: fixed; top: 10px; left: 10px; z-index: 1000; width: 44px; height: 44px; padding: 0; box-sizing: border-box; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; border-radius: 6px; transition: background .15s;
+        background: var(--painel); color: var(--texto); border: 1px solid var(--borda); box-shadow: var(--sombra);
+    }
+    .botao-tema:hover { background: var(--painel-2); }
+    .botao-tema svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .botao-tema .ico-lua, [data-tema="claro"] .botao-tema .ico-sol { display: none; }
+    [data-tema="claro"] .botao-tema .ico-lua { display: block; }
+    .titulo-link { color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; gap: 7px; transition: color .15s; }
+    .titulo-link:hover { color: var(--verde-claro); }
+    .titulo-seta { font-size: 11px; color: var(--texto-2); }
+    .logo-brasil { height: 17px; width: auto; display: block; border-radius: 2px; }
+    .logo-nevidh { height: 30px; width: 30px; object-fit: cover; display: block; background: #fff; border-radius: 4px; }
+    .rosa-ventos { position: fixed; top: 10px; right: 16px; z-index: 1000; border-radius: 50%; padding: 4px; user-select: none; line-height: 0; }
+    .painel-info { position: fixed; right: 16px; bottom: 28px; z-index: 1000; width: 250px; box-sizing: border-box; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+    .painel-info summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .painel-info summary::-webkit-details-marker { display: none; }
+    .painel-info summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--texto-2); border-bottom: 1.5px solid var(--texto-2); transform: rotate(-135deg); margin-top: 4px; }
+    .painel-info[open] summary::after { transform: rotate(45deg); margin-top: -4px; }
+    .painel-corpo { padding: 0 14px 12px; }
+    .leg { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+    .leg > span:first-child { flex: 0 0 28px; display: flex; justify-content: center; }
+    .leg img { width: 28px; margin: -3px 0; display: block; }
+    .leg .q { width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; }
+    .leg .q-area { background: color-mix(in srgb, var(--area) 22%, transparent); border: 1.5px dashed var(--area); }
+    .leg .q-ti { background: color-mix(in srgb, var(--ti) 25%, transparent); border: 1.5px solid var(--ti); }
+    .leg .q-rio { width: 20px; height: 3px; border-radius: 2px; background: var(--rio); }
+    .creditos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: 11px; color: var(--texto-2); }
+    .creditos b { font-weight: 500; color: var(--texto); }
+    .painel-info summary:focus-visible, .titulo-link:focus-visible, .leaf-btn:focus-visible, .botao-tema:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+
+    /* ---------- Árvore que leva ao dashboard ---------- */
+    .leaf-btn { position: fixed; top: 86px; left: 12px; z-index: 1000; display: block; width: 72px; }
+    .leaf-btn svg { display: block; width: 72px; height: 95px; overflow: visible; transition: filter .2s; filter: drop-shadow(var(--sombra-folha)); }
+    .leaf-btn:hover svg { filter: drop-shadow(0 0 7px rgba(127,212,143,.6)); }
+
+    /* ---------- Controles do Leaflet ---------- */
+    .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 86px 32px 0 0; }  /* centrado sob a rosa dos ventos */
+    .leaflet-bar, .leaflet-control-layers { border-radius: 6px !important; overflow: hidden; }
+    .leaflet-bar a { background: transparent !important; color: var(--texto) !important; border-bottom-color: var(--borda) !important; font-weight: 400; transition: background .15s; }
+    .leaflet-bar a:hover { background: var(--painel-2) !important; }
+    .leaflet-bar a.leaflet-disabled { color: var(--inativo) !important; }
+    [data-tema="escuro"] .leaflet-control-layers-toggle { filter: invert(1) grayscale(1) brightness(1.2); }
+    .leaflet-control-layers-expanded { padding: 10px 14px !important; font-size: 12px; }
+    .leaflet-control-layers-separator { border-top-color: var(--borda) !important; }
+    .leaflet-control-layers input { accent-color: var(--verde); }
+    .leaflet-control-scale-line { background: transparent !important; border-color: var(--texto-2) !important; color: var(--texto-2) !important; text-shadow: none !important; font-size: 10px; }
+    .leaflet-control-mouseposition, .leaflet-control-attribution { background: var(--painel) !important; color: var(--texto-2) !important; font-size: 10px; }
+    .leaflet-control-attribution a { color: var(--texto-2) !important; }
+
+    /* ---------- Folhas e agrupamentos ---------- */
+    .pt-folha, .grupo-folha { background: url(folha_cannabis.svg) center / contain no-repeat; filter: drop-shadow(var(--sombra-folha)); transition: filter .15s; }
+    .pt-folha:hover, .grupo-folha:hover { filter: drop-shadow(0 0 6px rgba(127,212,143,.75)); z-index: 9999 !important; }
+    .grupo-folha span {
+        position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 22px; height: 19px; padding: 0 6px; box-sizing: border-box;
+        border-radius: 10px; background: var(--selo); color: var(--selo-texto); font: 600 11px/19px var(--fonte); text-align: center;
+    }
+
+    /* ---------- Popups e tooltips: fundo claro, para leitura ---------- */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #fbfcfb !important; color: #1c2621 !important; box-shadow: 0 8px 28px rgba(0,0,0,.45) !important; }
+    .leaflet-popup-content-wrapper { border-radius: 8px !important; }
+    .leaflet-popup-content, .leaflet-popup-content *, .leaflet-tooltip, .leaflet-tooltip * { font-family: var(--fonte) !important; }
+    .leaflet-popup-content h4 { color: #14201a !important; font-size: 14px !important; line-height: 1.35; font-weight: 600 !important; text-transform: none !important; margin: 4px 14px 10px 0; }
+    .leaflet-popup-content b { font-weight: 600; }
+    .leaflet-popup-content div[style*="border-top: 2px solid #1a1a1a"] { border-top: 1px solid #d5ddd8 !important; border-bottom-color: #d5ddd8 !important; }
+    .leaflet-popup-content div[style*="border-left: 4px solid #27ae60"] { background: #eff4f1 !important; border-left: 3px solid var(--verde) !important; text-align: left !important; font-size: 12px !important; line-height: 1.55; }
+    .leaflet-popup-content a[style*="background: #1a1a1a"] { background: #1f5a3a !important; border-color: #1f5a3a !important; font-weight: 600 !important; transition: background .15s; }
+    .leaflet-popup-content a[style*="background: #1a1a1a"]:hover { background: #2a7249 !important; }
+    .leaflet-container a.leaflet-popup-close-button { color: #5a6b62 !important; }
+    .leaflet-tooltip { background: #fbfcfb !important; color: #1c2621 !important; border: 0 !important; border-radius: 6px !important; box-shadow: 0 4px 16px rgba(0,0,0,.4) !important; }
+    .leaflet-tooltip b { font-weight: 600; }
+
+    /* ---------- Barra de pesquisa: entre o título e a rosa dos ventos; em tela estreita, abaixo do título ---------- */
+    .busca-atlas { position: fixed; top: 10px; left: 0; z-index: 1001; width: 250px; visibility: hidden; }
     .busca-atlas.abaixo { left: 50%; transform: translateX(-50%); }
     .busca-atlas.abaixo .busca-resultados { right: auto; left: 0; }
-    .busca-caixa {
-        display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 7px 0 13px;
-        background: linear-gradient(180deg, #e9f5e1 0%, #c8e6c9 100%);
-        border: 2px solid #1b5e20; border-radius: 16px;
-        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 3px 6px rgba(0,0,0,0.14), 0 10px 20px rgba(0,0,0,0.12),
-                    inset 0 1px 0 rgba(255,255,255,0.8);
-        transition: box-shadow .2s, transform .2s;
-    }
-    .busca-caixa:hover { transform: translateY(-1px); }
-    .busca-caixa:focus-within {
-        background: linear-gradient(180deg, #f3faef 0%, #d7eed8 100%);
-        box-shadow: 0 2px 2px rgba(0,0,0,0.12), 0 6px 12px rgba(27,94,32,0.25), 0 16px 28px rgba(27,94,32,0.22),
-                    inset 0 1px 0 rgba(255,255,255,0.9);
-    }
-    .busca-caixa svg { flex: 0 0 auto; width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.25)); }
-    .busca-caixa input {
-        flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent;
-        font-family: Arial, sans-serif; font-size: 12px; color: #10331a;
-    }
-    .busca-caixa input::placeholder { color: #3f6b45; }
+    .busca-caixa { display: flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 9px 0 13px; border-radius: 6px; transition: border-color .15s; }
+    .busca-caixa:focus-within { border-color: var(--verde) !important; }
+    .busca-caixa svg { flex: 0 0 auto; width: 22px; height: 20px; }
+    .busca-caixa input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 13px var(--fonte); color: var(--texto); }
+    .busca-caixa input::placeholder { color: var(--texto-2); opacity: 1; }
     .busca-caixa input::-webkit-search-cancel-button { display: none; }
-    .busca-limpar {
-        flex: 0 0 auto; border: 0; background: transparent; cursor: pointer; color: #3f6b45;
-        font-size: 17px; line-height: 1; padding: 0 2px; display: none;
-    }
-    .busca-limpar:hover { color: #10331a; }
-    .busca-resultados {
-        display: none; position: absolute; top: 100%; right: 0; margin-top: 6px; max-height: 60vh; overflow-y: auto; width: 360px; max-width: 90vw;
-        background: #fff; border: 2px solid #1a1a1a; border-radius: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-    }
-    .busca-item { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 12px; line-height: 1.35; }
+    .busca-limpar { flex: 0 0 auto; border: 0; background: transparent; cursor: pointer; color: var(--texto-2); font-size: 17px; line-height: 1; padding: 0 2px; display: none; }
+    .busca-limpar:hover { color: var(--texto); }
+    .busca-resultados { display: none; position: absolute; top: 100%; right: 0; margin-top: 6px; max-height: 60vh; overflow-y: auto; width: 360px; max-width: 90vw; border-radius: 6px; background: var(--painel-liso) !important; color-scheme: var(--esquema); }
+    .busca-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--borda); font-size: 12px; line-height: 1.4; }
     .busca-item:last-child { border-bottom: 0; }
-    .busca-item:hover, .busca-item.ativo { background: #eef6ee; }
+    .busca-item:hover, .busca-item.ativo { background: var(--painel-2); }
     .busca-item .bi-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-    .busca-item .bi-rotulo { font-weight: 700; color: #1a1a1a; }
-    .busca-item .bi-tipo {
-        flex: 0 0 auto; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
-        padding: 1px 6px; border-radius: 8px; background: #e8f5e9; color: #1b5e20;
-    }
-    .busca-item .bi-tipo.t-ti { background: #ffe6e6; color: #8b0000; }
-    .busca-item .bi-tipo.t-rio { background: #e6f2ff; color: #0056b3; }
-    .busca-item .bi-tipo.t-mun { background: #f1f1f1; color: #1a1a1a; }
-    .busca-item .bi-sub { color: #555; font-size: 11px; margin-top: 2px; }
-    .busca-vazio { padding: 10px; font-size: 12px; color: #666; }
-    .busca-rodape { padding: 5px 10px; font-size: 10px; color: #888; background: #fafafa; border-top: 1px solid #eee; }
+    .busca-item .bi-rotulo { font-weight: 600; }
+    .busca-item .bi-tipo { flex: 0 0 auto; font-size: 10px; font-weight: 500; color: var(--verde-claro); }
+    .busca-item .bi-tipo.t-ti { color: var(--ti); }
+    .busca-item .bi-tipo.t-rio { color: var(--rio); }
+    .busca-item .bi-tipo.t-mun { color: var(--texto-2); }
+    .busca-item .bi-sub { color: var(--texto-2); font-size: 11px; margin-top: 2px; }
+    .busca-vazio { padding: 12px; font-size: 12px; color: var(--texto-2); }
+    .busca-rodape { padding: 6px 12px; font-size: 10px; color: var(--texto-2); }
+
     @media screen and (max-width: 768px) {
-        .busca-caixa { height: 28px; border-radius: 14px; padding: 0 5px 0 10px; gap: 4px; border-width: 1.5px; }
-        .busca-caixa svg { width: 17px; height: 17px; }
+        .botao-tema { top: 8px; left: 8px; width: 36px; height: 36px; }
+        .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 104px 14px 0 0; }
+        .map-title { left: 50px; right: 8px; top: 8px; height: 36px; padding: 0 8px; gap: 7px; font-size: 10.5px; justify-content: center; }
+        .titulo-seta, .logo-brasil { display: none; }
+        .logo-nevidh { height: 24px; width: 24px; }
+        .rosa-ventos { top: 50px; right: 8px; }
+        .rosa-ventos svg { width: 34px; height: 34px; }
+        .painel-info { right: 8px; bottom: 24px; width: auto; max-width: 235px; font-size: 11px; }
+        .painel-info summary { gap: 12px; padding: 8px 12px; }
+        .leaf-btn { width: 48px; } .leaf-btn svg { width: 48px; height: 63px; }
+        .leaflet-control-mouseposition { display: none !important; }
+        .busca-caixa { height: 34px; }
         .busca-caixa input { font-size: 16px; }  /* 16px evita o zoom automático do iOS */
-        .busca-item { font-size: 11px; padding: 6px 8px; }
         .busca-resultados { max-height: 50vh; width: 100%; }
     }
-
-    /* ---------- Telas largas: título à esquerda (ao lado do zoom), busca à direita (junto da rosa) ---------- */
-    @media screen and (min-width: 769px) {
-        .map-title { left: 56px !important; transform: none !important; }
-    }
-
-    /* ---------- Profundidade (perspectiva) nos elementos flutuantes do mapa ---------- */
-    .map-title, .legend-box, .credits-box {
-        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 3px 6px rgba(0,0,0,0.14), 0 12px 24px rgba(0,0,0,0.16) !important;
-    }
-    .rosa-ventos { box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 6px 14px rgba(0,0,0,0.22) !important; }
-    .leaflet-bar, .leaflet-control-layers {
-        box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.2) !important;
-    }
-    .leaf-btn { perspective: 400px; }
-    .leaf-btn svg { transform-origin: 50% 100%; transition: transform .35s ease, filter .2s ease; }
-    .leaf-btn:hover { transform: none; }
-    .leaf-btn:hover svg { transform: rotateX(10deg) scale(1.08); }
-    /* folhas do mapa (pontos e agrupamentos) com sombra projetada, como se estivessem de pé sobre o mapa */
-    .leaflet-marker-icon { filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35)); transition: transform .15s ease, filter .15s ease; }
-    .leaflet-marker-icon:hover { filter: drop-shadow(0 7px 5px rgba(0,0,0,0.35)); }
-    /* rio e terras indígenas levemente elevados */
-    .camada-rio { filter: drop-shadow(0 2px 2px rgba(0,40,90,0.45)); }
-    .camada-ti { filter: drop-shadow(0 2px 3px rgba(80,0,0,0.35)); }
-
-    /* ---------- Identidade visual: verde em todos os elementos da interface, texto preto, sombra em tudo (menos no mapa) ---------- */
-    :root {
-        --atlas-verde: linear-gradient(180deg, #e9f5e1 0%, #c8e6c9 100%);
-        --atlas-verde-solido: #d9eed6;
-        --atlas-borda: #1b5e20;
-        --atlas-sombra: 0 1px 1px rgba(0,0,0,0.14), 0 3px 6px rgba(0,0,0,0.16), 0 12px 24px rgba(0,0,0,0.18);
-    }
-    .map-title, .legend-box, .credits-box {
-        background: var(--atlas-verde) !important; border-color: var(--atlas-borda) !important;
-        box-shadow: var(--atlas-sombra), inset 0 1px 0 rgba(255,255,255,0.8) !important; color: #000 !important;
-    }
-    .map-title, .map-title *, .titulo-link, .titulo-link:hover { color: #000 !important; }
-    .titulo-link:hover { border-bottom-color: #000 !important; }
-    .legend-box, .credits-box { opacity: 1; }
-    .legend-box *, .credits-box * { color: #000 !important; }
-    .legend-box td, .credits-box { font-weight: 600; }
-    .legend-box b, .credits-box b { font-weight: 900; }
-    .legend-box hr, .credits-box hr { border-top-color: #000 !important; }
-    .rosa-ventos {
-        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda);
-        box-shadow: var(--atlas-sombra) !important;
-    }
-    .leaflet-bar { border: 2px solid var(--atlas-borda) !important; box-shadow: var(--atlas-sombra) !important; }
-    .leaflet-bar a, .leaflet-bar a:hover {
-        background: var(--atlas-verde) !important; color: #000 !important; border-bottom-color: var(--atlas-borda) !important;
-    }
-    .leaflet-bar a:hover { background: #b9dfba !important; }
-    .leaflet-bar a.leaflet-disabled { color: #6b8f6e !important; }
-    .leaflet-control-layers {
-        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda) !important;
-        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
-    }
-    .leaflet-control-layers-expanded { font-weight: 600; }
-    .leaflet-control-scale-line {
-        background: var(--atlas-verde-solido) !important; border-color: var(--atlas-borda) !important; color: #000 !important;
-        font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-    }
-    .leaflet-control-mouseposition, .leaflet-control-attribution {
-        background: var(--atlas-verde-solido) !important; color: #000 !important;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.2); border-radius: 3px;
-    }
-    .leaflet-control-attribution a { color: #000 !important; }
-    .busca-caixa input, .busca-caixa input::placeholder, .busca-limpar { color: #000 !important; }
-    .busca-caixa input::placeholder { opacity: .7; }
-    .busca-resultados { border-color: var(--atlas-borda) !important; box-shadow: var(--atlas-sombra) !important; }
-    .leaf-btn svg { filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)) !important; }
-    .leaf-btn:hover svg { filter: drop-shadow(0 8px 8px rgba(0,0,0,0.35)) drop-shadow(0 0 4px rgba(102,187,106,0.8)) !important; }
-    .logo-nevidh { mix-blend-mode: multiply; }   /* o PNG tem fundo branco: some sobre o verde */
-    @media screen and (min-width: 769px) { .legend-box, .credits-box { width: 252px !important; } }
-    /* Popups e tooltips no mesmo verde (os quadros de alerta mantêm as cores próprias, que têm significado) */
-    .leaflet-popup-content-wrapper {
-        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda);
-        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
-    }
-    .leaflet-popup-tip { background: #c8e6c9 !important; box-shadow: 0 3px 8px rgba(0,0,0,0.25) !important; }
-    .leaflet-popup-content h4 { color: #000 !important; }
-    .leaflet-popup-content div[style*="border-left: 4px solid #27ae60"] { background: rgba(255,255,255,0.75) !important; color: #000; }
-    .leaflet-popup-content a[href][target="_blank"][style*="background: #1a1a1a"] {
-        background: #1b5e20 !important; border-color: #10331a !important; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-        transition: background .2s;
-    }
-    .leaflet-popup-content a[href][target="_blank"][style*="background: #1a1a1a"]:hover { background: #2e7d32 !important; }
-    .leaflet-container a.leaflet-popup-close-button { color: #1b5e20 !important; font-weight: 900; }
-    .leaflet-tooltip {
-        background: var(--atlas-verde) !important; border: 2px solid var(--atlas-borda) !important;
-        box-shadow: var(--atlas-sombra) !important; color: #000 !important;
-    }
-    .leaflet-tooltip-top:before { border-top-color: var(--atlas-borda) !important; }
-    .leaflet-tooltip-bottom:before { border-bottom-color: var(--atlas-borda) !important; }
-    .leaflet-tooltip-left:before { border-left-color: var(--atlas-borda) !important; }
-    .leaflet-tooltip-right:before { border-right-color: var(--atlas-borda) !important; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<script>
+    // Tema claro/escuro: a escolha fica no navegador e vale para o Atlas e o dashboard. O padrão é o escuro.
+    (function() {
+        var raiz = document.documentElement, t = 'escuro';
+        try { if (localStorage.getItem('observatorio-tema') === 'claro') t = 'claro'; } catch (e) {}
+        function rotular() {
+            var b = document.getElementById('botaoTema'), m = raiz.dataset.tema === 'claro' ? 'Mudar para o tema escuro' : 'Mudar para o tema claro';
+            if (b) { b.title = m; b.setAttribute('aria-label', m); }
+        }
+        raiz.dataset.tema = t;
+        document.addEventListener('DOMContentLoaded', function() {
+            rotular();
+            document.getElementById('botaoTema').addEventListener('click', function() {
+                raiz.dataset.tema = raiz.dataset.tema === 'claro' ? 'escuro' : 'claro';
+                try { localStorage.setItem('observatorio-tema', raiz.dataset.tema); } catch (e) {}
+                rotular();
+            });
+        });
+        // Outra aba aberta (Atlas ou dashboard) acompanha a troca
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'observatorio-tema' && e.newValue) { raiz.dataset.tema = e.newValue === 'claro' ? 'claro' : 'escuro'; rotular(); }
+        });
+    })();
+</script>
 
 <div class="busca-atlas" id="buscaAtlas" role="search">
     <div class="busca-caixa">
@@ -164,8 +186,8 @@
                placeholder="Buscar no Atlas..."
                aria-label="Buscar no Atlas" aria-controls="buscaResultados" aria-expanded="false">
         <button class="busca-limpar" id="buscaLimpar" type="button" aria-label="Limpar busca">×</button>
-        <svg viewBox="-30 -58 60 64" aria-hidden="true">
-            <use href="#pfFolha" transform="scale(1)"/>
+        <svg viewBox="-50 -57 100 78" aria-hidden="true">
+            <use href="#pfFolha"/>
         </svg>
     </div>
     <div class="busca-resultados" id="buscaResultados" role="listbox"></div>
@@ -200,11 +222,11 @@
                 barra.style.top = (bt.bottom + 6) + 'px';
             }
             barra.style.visibility = 'visible';
-            var z = document.querySelector('.leaflet-control-zoom'), cam = document.querySelector('.leaflet-control-layers'),
+            var z = document.getElementById('botaoTema'), cam = document.querySelector('.leaflet-control-layers'),
                 pe = document.getElementById('leafBtn');
             if (z && cam && pe) {
                 var rz = z.getBoundingClientRect(), rc = cam.getBoundingClientRect();
-                pe.style.left = rz.left + 'px';
+                pe.style.left = rz.left + 'px';  /* árvore no meio da borda esquerda, entre o botão de tema e as camadas */
                 pe.style.top = Math.max(rz.bottom + 8, (rz.bottom + rc.top) / 2 - pe.offsetHeight / 2) + 'px';
             }
         }

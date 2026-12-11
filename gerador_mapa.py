@@ -317,10 +317,14 @@ logger.info(f"Pontos distintos no mapa: {len(df_mapa)}.")
 # =========================================================================================
 # 3. FUNDAÇÃO CARTOGRÁFICA, MÁSCARA DE ISOLAMENTO E POLÍGONOS
 # =========================================================================================
-COR_OCEANO = '#e3eaef'
+COR_OCEANO = '#0f1714'  # as cores do mapa abaixo são as do tema escuro; o CSS de busca_mapa.html as troca no tema claro
 mapa = folium.Map(
-    location=[-14.235, -51.925], zoom_start=4, min_zoom=4, control_scale=True, tiles='OpenStreetMap'
+    location=[-14.235, -51.925], zoom_start=4, control_scale=True, zoom_snap=0.25, tiles=None,
+    minZoom=3, maxZoom=19  # sem mapa-base inicial, o folium não repassa min_zoom/max_zoom
 )
+# Mapa-base (OpenStreetMap, escurecido por CSS em busca_mapa.html) só a partir do zoom 6. Na vista geral
+# fica apenas o contorno do Brasil e das UFs, sem nomes cortados pela máscara nem escondidos pelas folhas.
+folium.TileLayer('OpenStreetMap', name='Mapa-base', control=False, min_zoom=6).add_to(mapa)
 MousePosition(
     position='bottomleft',
     separator='  |  Long: ',
@@ -341,7 +345,18 @@ try:
     
     folium.GeoJson(
         mapping(mascara_global),
-        style_function=lambda x: {'fillColor': COR_OCEANO, 'color': COR_OCEANO, 'weight': 1.5, 'fillOpacity': 1.0},
+        style_function=lambda x: {'fillColor': COR_OCEANO, 'color': COR_OCEANO, 'weight': 1.5, 'fillOpacity': 1.0, 'className': 'mascara'},
+        control=False
+    ).add_to(mapa)
+    # Realce do território e limites das UFs por cima do mapa-base (geometria simplificada, só para orientação visual)
+    folium.GeoJson(
+        mapping(brasil_exato.simplify(0.02)),
+        style_function=lambda x: {'fillColor': '#24362e', 'fillOpacity': 1, 'color': '#86a596', 'weight': 1.2, 'interactive': False, 'className': 'brasil-base'},
+        control=False
+    ).add_to(mapa)
+    folium.GeoJson(
+        mapping(unary_union([p.simplify(0.02).boundary for p in poligonos_estados])),
+        style_function=lambda x: {'color': '#5f7a6d', 'weight': 0.9, 'opacity': 0.8, 'fill': False, 'interactive': False, 'className': 'uf-linha'},
         control=False
     ).add_to(mapa)
 except Exception as e:
@@ -349,7 +364,7 @@ except Exception as e:
 
 folium.Polygon(
     locations=[[-8.1, -40.2], [-7.5, -39.0], [-8.0, -37.8], [-9.2, -38.0], [-9.8, -39.5], [-9.2, -40.8]],
-    color="#d35400", weight=2, fill=True, fill_color="#f39c12", fill_opacity=0.3,
+    color="#e0a83e", weight=1.5, dash_array="5 4", fill=True, fill_color="#e0a83e", fill_opacity=0.14, class_name="area-conc",
     tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Área de Concentração Histórica</b></div>", sticky=False, direction='auto'),
     control=False
 ).add_to(mapa)
@@ -361,7 +376,7 @@ if os.path.exists('rio_sao_francisco.geojson'):
     _camada_rio = folium.FeatureGroup(name='Rios citados nas matérias (ANA)', show=True).add_to(mapa)
     folium.GeoJson(
         _rio,
-        style_function=lambda x: {'color': '#1f6fb2', 'weight': 3, 'opacity': 0.7, 'className': 'camada-rio'},
+        style_function=lambda x: {'color': '#56aee2', 'weight': 2, 'opacity': 0.85, 'className': 'camada-rio'},
         tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Rio São Francisco</b><br>Traçado: ANA, Base Hidrográfica Ottocodificada 2017</div>", sticky=True)
     ).add_to(_camada_rio)
     # Demais rios e riachos que as matérias relacionam a erradicações (ANA, BHO 6). Estar na camada não gera
@@ -373,7 +388,7 @@ if os.path.exists('rio_sao_francisco.geojson'):
             _pr = _ft['properties']
             folium.GeoJson(
                 _ft,
-                style_function=lambda x: {'color': '#1f6fb2', 'weight': 3, 'opacity': 0.7, 'className': 'camada-rio'},
+                style_function=lambda x: {'color': '#56aee2', 'weight': 2, 'opacity': 0.85, 'className': 'camada-rio'},
                 tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px;'><b>{_pr['nome']}</b><br>Citado em: {_pr['local_citado']}<br>Traçado: ANA, Base Hidrográfica Ottocodificada (BHO 6)</div>", sticky=True)
             ).add_to(_camada_rio)
 
@@ -386,15 +401,18 @@ if os.path.exists('tis_alerta.geojson'):
         _pr = _ft['properties']
         folium.GeoJson(
             _ft,
-            style_function=lambda x: {'color': '#8b0000', 'weight': 2, 'fillColor': '#ff4500', 'fillOpacity': 0.15, 'className': 'camada-ti'},
+            style_function=lambda x: {'color': '#e86057', 'weight': 1.5, 'fillColor': '#e86057', 'fillOpacity': 0.2, 'className': 'camada-ti'},
             tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px; background: #fff3cd; color: #856404; padding: 8px; border-left: 4px solid #8b0000; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 35px; height: 35px; margin-right: 10px; border-radius: 3px;'><div><b>TERRA INDÍGENA {_pr['terra_indigena'].upper()}</b><br>{_pr['etnia']} · {_pr['fase']} (FUNAI)<br><i>{_pr['municipios']} / {_pr['uf']}</i></div></div>", sticky=False, direction='auto')
         ).add_to(_camada_ti)
 
 # =========================================================================================
 # 4. RENDERIZAÇÃO DOS DADOS E GATILHOS DE ALERTA
 # =========================================================================================
-ICON_LEAF = "https://img.icons8.com/color/48/marijuana-leaf.png" 
-codigo_cluster_js = f"function(c) {{ return L.divIcon({{ html: '<div style=\"background-image: url({ICON_LEAF}); background-size: cover; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-family: Arial; font-weight: 900; color: #000; font-size: 13px; filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.4));\">' + c.getChildCount() + '</div>', className: 'custom-cluster-leaf', iconSize: L.point(50, 50) }}); }}"
+ICON_LEAF = "folha_cannabis.svg"  # folha própria do Observatório; o CSS (.pt-folha, .grupo-folha) está em busca_mapa.html
+codigo_cluster_js = """function(c) {
+    var n = c.getChildCount(), l = n < 10 ? 46 : (n < 50 ? 56 : 68), a = Math.round(l * 0.78);
+    return L.divIcon({ html: '<span>' + n + '</span>', className: 'grupo-folha', iconSize: L.point(l, a) });
+}"""
 marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
 BUSCA_PONTOS = []  # índice da barra de pesquisa (um item por ponto do mapa)
 # Célula vazia recebe o texto padrão. Não usar .replace('nan', ...): quebra palavras como "financiamento".
@@ -462,7 +480,7 @@ for index, row in df_mapa.iterrows():
 
     _mk = folium.Marker(
         location=[row['latitude'], row['longitude']], 
-        icon=folium.CustomIcon(ICON_LEAF, icon_size=(35, 35)), 
+        icon=folium.DivIcon(html='', class_name='pt-folha', icon_size=(42, 33)), 
         tooltip=folium.Tooltip(html_tooltip, sticky=False, direction='auto'), 
         popup=folium.Popup(html_popup, max_width=350)
     ).add_to(marker_cluster)
@@ -522,153 +540,72 @@ logger.info(f"Barra de pesquisa: {len(INDICE_BUSCA)} itens no índice ({len(BUSC
 # 5. UI ESTÁTICA, CO-BRANDING INSTITUCIONAL E ACABAMENTO DE ALTO PADRÃO
 # =========================================================================================
 elementos_interface = f"""
-    <style>
-        .map-title:hover {{ box-shadow: 0 6px 20px rgba(0,0,0,0.35); }}
-        .titulo-link {{ color: #1a1a1a; text-decoration: none; display: inline-flex; align-items: center;
-            gap: 7px; border-bottom: 1px solid transparent; transition: border-color .2s, color .2s; }}
-        .titulo-link:hover {{ color: #1b5e20; border-bottom-color: #1b5e20; }}
-        .titulo-seta {{ font-size: 11px; opacity: .55; }}
-        .titulo-link:hover .titulo-seta {{ opacity: 1; }}
-        .rosa-ventos {{ user-select: none; }}
-        .map-title {{
-            position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 1000;
-            font-family: Arial, sans-serif; font-size: 13px; font-weight: 900; background: rgba(255, 255, 255, 0.98);
-            padding: 4px 12px; border: 2px solid #1a1a1a; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-            text-transform: uppercase; white-space: nowrap;
-            display: flex; align-items: center; justify-content: center; gap: 10px;
-            border-radius: 2px;
-        }}
-        .logo-nevidh {{ height: 32px; width: auto; display: block; }}
-        .logo-brasil {{ height: 18px; width: auto; display: block; border: 1px solid #eaeaea; }}
-        .rosa-ventos {{ 
-            position: fixed; top: 20px; right: 20px; z-index: 1000; 
-            background: rgba(255,255,255,0.8); border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2); padding: 5px;
-        }}
-        .legend-box {{ 
-            position: fixed; bottom: 165px; right: 20px; z-index: 1000; 
-            background: rgba(255, 255, 255, 0.95); padding: 8px 12px; border: 2px solid #1a1a1a; 
-            font-family: Arial, sans-serif; font-size: 10px; width: 230px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-            transition: opacity 0.4s ease-in-out;
-        }}
-        .legend-box:hover {{ opacity: 0.10; }}
-        .credits-box {{ 
-            position: fixed; bottom: 20px; right: 20px; z-index: 1000; 
-            background: rgba(255, 255, 255, 0.95); padding: 8px 12px; border: 2px solid #1a1a1a; 
-            font-family: Arial, sans-serif; font-size: 10px; width: 230px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-            line-height: 1.4; transition: opacity 0.4s ease-in-out;
-        }}
-        .credits-box:hover {{ opacity: 0.10; }}
-        .leaf-btn {{
-            position: fixed; top: 86px; left: 12px; z-index: 1000; display: flex; flex-direction: column; align-items: center;
-            width: 66px; text-decoration: none; transition: transform .2s ease; transform-origin: 50% 100%;
-        }}
-        .leaf-btn svg {{ display: block; width: 62px; height: 82px; overflow: visible;
-            filter: drop-shadow(0 1px 1px rgba(255,255,255,0.9)); transition: filter .2s ease; }}
-        .leaf-btn:hover {{ transform: scale(1.07); }}
-        .leaf-btn:hover svg {{ filter: drop-shadow(0 0 4px rgba(102,187,106,0.85)); }}
-
-      /* =========================================================
-           MOTOR DE RESPONSIVIDADE (MOBILE OVERRIDE V5)
-           ========================================================= */
-        @media screen and (max-width: 768px) {{
-            .map-title {{
-                width: 75vw; min-width: 0; padding: 4px; font-size: 8px;
-                white-space: normal; text-align: center; gap: 4px; 
-                top: 5px; left: 55%; transform: translateX(-50%);
-            }}
-            .logo-nevidh {{ height: 16px; }}
-            .logo-brasil {{ height: 10px; }}
-            
-            .rosa-ventos {{ top: 40px; right: 5px; transform: scale(0.55); transform-origin: top right; }}
-            
-            .legend-box {{ bottom: 80px; right: 5px; width: 110px; padding: 4px; font-size: 6.5px; line-height: 1; }}
-            .legend-box b {{ font-size: 7px !important; margin-bottom: 2px !important; padding-bottom: 1px !important; border-bottom: 0.5px solid #1a1a1a; }}
-            .legend-box table td {{ padding: 1px 0 !important; font-size: 6.5px !important; }}
-            .legend-box i {{ width: 7px !important; height: 7px !important; }}
-            .legend-box img {{ width: 8px !important; height: auto !important; }}
-            
-            .credits-box {{ bottom: 5px; right: 5px; width: 110px; padding: 4px; font-size: 6px; line-height: 1.1; }}
-            
-            .leaf-btn {{ top: 62px; left: 4px; width: 44px; }}
-            .leaf-btn svg {{ width: 38px; height: 50px; }}
-            .leaflet-control-zoom a {{ width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 12px !important; }}
-            .leaflet-control-zoom {{ margin-top: 5px !important; margin-left: 5px !important; }}
-            .leaflet-control-mouseposition {{ display: none !important; }}
-        }}
-    </style>
     
+    <button class="botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
+
     <div class="map-title">
         <img src="brasil_flag.png" alt="Brasil" class="logo-brasil">
         <a href="https://www2.ufjf.br/nevidh/?p=1290" target="_blank" rel="noopener noreferrer"
            class="titulo-link" title="Abrir a página do Observatório dos Plantios Ilícitos no Brasil (NEVIDH/UFJF)">
-           <span style="letter-spacing: 0.5px;">ATLAS DA ERRADICAÇÃO DA CANNABIS NO BRASIL</span>
+           <span>Atlas da Erradicação da Cannabis no Brasil</span>
            <span class="titulo-seta" aria-hidden="true">↗</span>
         </a>
         <img src="nevidh_logo.png" alt="NEVIDH" class="logo-nevidh">
     </div>
     
     <div class="rosa-ventos" id="rosaVentos" title="Clique para reenquadrar o Brasil">
-        <svg viewBox="0 0 120 120" width="62" height="62" aria-label="Rosa dos ventos">
-            <defs>
-                <linearGradient id="agN" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#c0392b"/><stop offset="100%" stop-color="#7b241c"/>
-                </linearGradient>
-            </defs>
-            <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
-            <circle cx="60" cy="60" r="47" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-            <g id="rosaTicks" stroke="#1a1a1a"></g>
-            <polygon points="60,16 66,58 60,62 54,58" fill="url(#agN)"/>
-            <polygon points="60,104 66,62 60,58 54,62" fill="#1a1a1a"/>
-            <polygon points="16,60 58,54 62,60 58,66" fill="#9a9a9a"/>
-            <polygon points="104,60 62,54 58,60 62,66" fill="#d5d5d5"/>
-            <circle cx="60" cy="60" r="5" fill="#fff" stroke="#1a1a1a" stroke-width="1.4"/>
-            <text x="60" y="13" text-anchor="middle" font-family="Arial" font-size="12" font-weight="900" fill="#7b241c">N</text>
-            <text x="60" y="117" text-anchor="middle" font-family="Arial" font-size="9" font-weight="700" fill="#1a1a1a">S</text>
-            <text x="114" y="64" text-anchor="middle" font-family="Arial" font-size="9" font-weight="700" fill="#1a1a1a">L</text>
-            <text x="6" y="64" text-anchor="middle" font-family="Arial" font-size="9" font-weight="700" fill="#1a1a1a">O</text>
+        <svg viewBox="0 0 120 120" width="56" height="56" aria-label="Rosa dos ventos">
+            <circle cx="60" cy="60" r="47" fill="none" stroke="var(--texto-2)" stroke-width="0.8"/>
+            <g id="rosaTicks" stroke="var(--texto-2)"></g>
+            <polygon points="60,18 66,58 60,62 54,58" fill="var(--realce)"/>
+            <polygon points="60,102 66,62 60,58 54,62" fill="var(--texto-2)"/>
+            <polygon points="18,60 58,54 62,60 58,66" fill="var(--inativo)"/>
+            <polygon points="102,60 62,54 58,60 62,66" fill="var(--inativo)"/>
+            <circle cx="60" cy="60" r="4" fill="var(--painel-liso)" stroke="var(--texto)" stroke-width="1.4"/>
+            <g text-anchor="middle" font-size="11" font-weight="600" fill="var(--texto-2)">
+              <text x="60" y="11" fill="var(--texto)">N</text><text x="60" y="118">S</text><text x="114" y="64">L</text><text x="6" y="64">O</text>
+            </g>
         </svg>
     </div>
 
-    <div class="legend-box">
-        <b style="display:block; margin-bottom:4px; border-bottom:1px solid #1a1a1a; padding-bottom:2px; font-size:11px;">TIPOLOGIA TERRITORIAL</b>
-        <table style="width:100%; border-collapse:collapse;">
-            <tr><td style="padding:2px 0;">Área de Concentração</td><td style="text-align:right;"><i style="background:rgba(255, 165, 0, 0.5); width:12px; height:12px; display:inline-block; border:1px solid #d35400;"></i></td></tr>
-            <tr><td style="padding:2px 0;">Território Indígena</td><td style="text-align:right;"><i style="background:rgba(255, 69, 0, 0.2); width:12px; height:12px; display:inline-block; border:1px solid #8b0000;"></i></td></tr>
-            <tr><td style="padding:2px 0;">Intervenção Hídrica</td><td style="text-align:right; font-size:13px;">🚤</td></tr>
-            <tr><td style="padding:2px 0;">Ponto de Intervenção</td><td style="text-align:right;"><img src="{ICON_LEAF}" width="14"></td></tr>
-        </table>
-    </div>
-
-    <div class="credits-box">
-        <b>Coordenação:</b> Prof. Dr. Paulo Fraga<br>
-        <b>Desenvolvimento:</b> Me. Alessandro Carneiro<br>
-        <b>Dados:</b> Me. Alessandro Carneiro e Maria Alice Vallo<br>
-        <b>Parceiro:</b> Canabis Monitor<br>
-        <hr style="margin:4px 0; border:0; border-top:1px solid #1a1a1a;">
-        <div style="text-align:center; font-weight:900;">NEVIDH - UFJF 2026</div>
-    </div>
+    <details class="painel-info" id="painelInfo" open>
+        <summary>Legenda e créditos</summary>
+        <div class="painel-corpo">
+            <div class="leg"><span><img src="{ICON_LEAF}" alt=""></span><span>Ponto de intervenção</span></div>
+            <div class="leg"><span><i class="q q-area"></i></span><span>Área de concentração histórica</span></div>
+            <div class="leg"><span><i class="q q-ti"></i></span><span>Terra indígena citada (FUNAI)</span></div>
+            <div class="leg"><span><i class="q q-rio"></i></span><span>Rio citado nas matérias (ANA)</span></div>
+            <div class="creditos">
+                <b>Coordenação:</b> Prof. Dr. Paulo Fraga<br>
+                <b>Desenvolvimento:</b> Me. Alessandro Carneiro<br>
+                <b>Dados:</b> Me. Alessandro Carneiro e Maria Alice Vallo<br>
+                <b>Parceiro:</b> Canabis Monitor<br>
+                NEVIDH - UFJF 2026
+            </div>
+        </div>
+    </details>
 
     <a class="leaf-btn" id="leafBtn" href="dashboard.html" target="_blank" rel="noopener noreferrer"
        title="Abrir o dashboard estatístico do Atlas (descritiva e inferencial por UF)" aria-label="Dashboard estatístico">
         <svg viewBox="0 0 100 132" aria-hidden="true">
           <defs>
             <linearGradient id="pfGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#5cb85c"/><stop offset="55%" stop-color="#2e7d32"/><stop offset="100%" stop-color="#1b5e20"/>
+              <stop offset="0%" stop-color="#7fd48f"/><stop offset="60%" stop-color="#3f9a58"/><stop offset="100%" stop-color="#23693a"/>
             </linearGradient>
             <linearGradient id="pfCaule" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4c8c2b"/><stop offset="100%" stop-color="#2f4f1a"/>
+              <stop offset="0%" stop-color="#6fb57f"/><stop offset="100%" stop-color="#3b7a4e"/>
             </linearGradient>
             <!-- folíolo serrilhado: base em (0,0), ponta em (0,-55) -->
-            <path id="pfBlade" d="M0,0 C-1.6,-5 -3.6,-11 -4.9,-17 L-6.6,-18.6 L-5.6,-22.6 L-7.4,-25.4 L-5.8,-29.4 L-7.2,-32.6 L-5.2,-36.2 L-6,-39.8 L-3.8,-43 L-3.8,-46.4 L-1.8,-49.6 L0,-55 L1.8,-49.6 L3.8,-46.4 L3.8,-43 L6,-39.8 L5.2,-36.2 L7.2,-32.6 L5.8,-29.4 L7.4,-25.4 L5.6,-22.6 L6.6,-18.6 L4.9,-17 C3.6,-11 1.6,-5 0,0 Z"/>
+            <path id="pfBlade" d="M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z"/>
             <!-- folha completa de 7 folíolos -->
-            <g id="pfFolha" fill="url(#pfGrad)" stroke="#0f3d13" stroke-width="0.9" stroke-linejoin="round">
-              <use href="#pfBlade" transform="rotate(-92) scale(0.42)"/>
-              <use href="#pfBlade" transform="rotate(92) scale(0.42)"/>
-              <use href="#pfBlade" transform="rotate(-60) scale(0.66)"/>
-              <use href="#pfBlade" transform="rotate(60) scale(0.66)"/>
-              <use href="#pfBlade" transform="rotate(-29) scale(0.86)"/>
-              <use href="#pfBlade" transform="rotate(29) scale(0.86)"/>
-              <use href="#pfBlade" transform="scale(1)"/>
+            <g id="pfFolha" fill="url(#pfGrad)" stroke="#0c2415" stroke-width="0.9">
+              <use href="#pfBlade" transform="rotate(-112) scale(0.34)"/>
+              <use href="#pfBlade" transform="rotate(112) scale(0.34)"/>
+              <use href="#pfBlade" transform="rotate(-74) scale(0.64)"/>
+              <use href="#pfBlade" transform="rotate(74) scale(0.64)"/>
+              <use href="#pfBlade" transform="rotate(-36) scale(0.88)"/>
+              <use href="#pfBlade" transform="rotate(36) scale(0.88)"/>
+              <use href="#pfBlade" transform="rotate(0) scale(1)"/>
             </g>
             <filter id="pfSombra" x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity="0.35"/>
@@ -718,20 +655,38 @@ trava_centro_js = f"""
 <script>
     document.addEventListener("DOMContentLoaded", function() {{
         var map_instance = {nome_mapa};
-        var limites_territorio = L.latLngBounds(L.latLng(-35.0, -75.0), L.latLng(6.0, -34.0));
-        map_instance.setMaxBounds(limites_territorio);
+        if (map_instance.zoomControl) map_instance.zoomControl.setPosition('topright');
+        // Vista geral: o maior zoom em que o Brasil inteiro cabe na tela, recalculado se a janela mudar
+        var BRASIL = L.latLngBounds(L.latLng(-33.8, -74.0), L.latLng(5.3, -34.7));
+        map_instance.setMaxBounds(BRASIL.pad(0.15));
         map_instance.options.worldCopyJump = false;
-
+        var zoomGeral = 4;
+        function vistaGeral() {{
+            var z = map_instance.getZoom(), eraGeral = z <= zoomGeral + 0.01;
+            var largo = window.innerWidth > 768;
+            zoomGeral = Math.max(3, map_instance.getBoundsZoom(BRASIL, false, L.point(largo ? 160 : 16, largo ? 80 : 160)));
+            map_instance.options.minZoom = zoomGeral;
+            if (eraGeral || z < zoomGeral) reenquadrar();
+        }}
+        function reenquadrar() {{
+            var a = map_instance.project(BRASIL.getSouthWest(), zoomGeral), b = map_instance.project(BRASIL.getNorthEast(), zoomGeral);
+            map_instance.setView(map_instance.unproject(a.add(b).divideBy(2), zoomGeral), zoomGeral, {{animate: false}});
+        }}
         function gerenciar_trava_centro() {{
-            if (map_instance.getZoom() <= 4) {{
+            if (map_instance.getZoom() <= zoomGeral + 0.01) {{
                 map_instance.dragging.disable();
-                map_instance.setView([-14.235, -51.925], 4, {{animate: false}});
+                reenquadrar();
             }} else {{
                 map_instance.dragging.enable();
             }}
         }}
+        vistaGeral(); reenquadrar();
+        function mostrarBase() {{ map_instance.getContainer().classList.toggle('com-base', Math.round(map_instance.getZoom()) >= 6); }}
+        map_instance.on('zoomend', mostrarBase); mostrarBase();
         map_instance.on('zoomend', gerenciar_trava_centro);
+        map_instance.on('resize', vistaGeral);
         gerenciar_trava_centro();
+        if (window.innerWidth <= 768) document.getElementById('painelInfo').removeAttribute('open');
 
         // --- Popup: não fica sob o título nem cortado pela borda da tela ---
         function folga() {{
@@ -767,7 +722,7 @@ trava_centro_js = f"""
         var rosa = document.getElementById('rosaVentos');
         if (rosa) {{
             rosa.style.cursor = 'pointer';
-            rosa.addEventListener('click', function() {{ map_instance.setView([-14.235, -51.925], 4); }});
+            rosa.addEventListener('click', function() {{ reenquadrar(); }});
         }}
     }});
 </script>
