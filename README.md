@@ -40,6 +40,7 @@ O script `gerador_mapa.py` lê as bases, harmoniza nomes de municípios e UFs, a
 - **Regra geral:** o ponto fica na sede do município citado na matéria (coordenadas do IBGE, via repositório `kelvins/municipios-brasileiros`). O popup informa a precisão do ponto (município, bairro ou terra indígena).
 - **Coordenada própria (`coordenadas_proprias.csv`):** só quando a matéria identifica o lugar sem ambiguidade (por exemplo, uma ilha ou aldeia nomeada) e o lugar foi conferido em base cartográfica. Cada linha registra a precisão, o nome do lugar e a fonte da coordenada; o popup mostra "Posição do ponto".
 - **Operações em vários municípios:** cada município citado recebe um ponto, e o popup traz o aviso "Abrangência compartilhada" com a lista completa. Em `dados_complementares.csv`, os municípios vão na mesma célula, separados por ` | `; no dashboard a operação conta uma vez só.
+- **Matéria não localizada:** registro cuja matéria não foi encontrada, nem em segundo veículo, sai do Atlas e do dashboard. `registros_excluidos.csv` guarda o link, o motivo e a decisão; o registro volta se a fonte aparecer.
 - **Sem coordenada:** registros cujo município não pôde ser identificado ficam fora do mapa e são listados em `sem_coordenada.csv`.
 
 ### 🪶 Alerta de Terra Indígena
@@ -131,6 +132,7 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 │   Listas curadas (editáveis em planilha)
 ├── correcoes_registros.csv      # correção pontual de campo de um registro, com fonte e decisão
 ├── eventos_repetidos.csv        # mesmo fato em dois veículos: qual notícia sai e qual fica
+├── registros_excluidos.csv      # registros retirados porque a matéria não foi localizada
 ├── coordenadas_proprias.csv     # coordenada própria para lugar identificado sem ambiguidade
 ├── alertas_ti.csv               # pontos com alerta de terra indígena
 ├── alertas_fluviais.csv         # pontos com alerta fluvial ou de embarcação

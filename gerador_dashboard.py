@@ -50,6 +50,7 @@ ARQ_ANTIGO = 'dados_antigos.csv'
 ARQ_NOVO = 'dados_novos.csv'
 ARQ_COMPLEMENTAR = 'dados_complementares.csv'
 ARQ_EVENTOS_REPETIDOS = 'eventos_repetidos.csv'
+ARQ_EXCLUIDOS = 'registros_excluidos.csv'
 ARQ_AJUSTES = 'ajustes_dashboard.csv'
 ARQ_MODALIDADE = 'modalidade_cultivo.csv'
 ARQ_DASHBOARD = 'dashboard.html'
@@ -199,6 +200,12 @@ def montar_eventos():
         marca = _link(base['Link de acesso']).isin(fora)
         base = base[~marca].copy()
         logger.info(f"Mesmo fato em dois veículos ('{ARQ_EVENTOS_REPETIDOS}'): {int(marca.sum())} registros retirados.")
+
+    if os.path.exists(ARQ_EXCLUIDOS):
+        fora = set(_link(pd.read_csv(ARQ_EXCLUIDOS, dtype=str)['link']))
+        marca = _link(base['Link de acesso']).isin(fora)
+        base = base[~marca].copy()
+        logger.info(f"Matéria não localizada ('{ARQ_EXCLUIDOS}'): {int(marca.sum())} registros retirados.")
 
     base['uf'] = base['Estado'].apply(ler_uf)
     base['ano'] = [ler_ano(d, o == 'Base do Observatório') for d, o in zip(base['data'], base['origem'])]
