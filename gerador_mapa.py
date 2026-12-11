@@ -145,6 +145,21 @@ if os.path.exists(ARQ_ALERTAS_FLUVIAIS):
     _afl = pd.read_csv(ARQ_ALERTAS_FLUVIAIS, dtype=str).fillna('')
     _afl['chave'] = _norm_link(_afl['link']) + '|' + _afl['municipio'].str.strip().str.lower()
     ALERTAS_FLUVIAIS = _afl.set_index('chave').to_dict('index')
+# Modalidade de cultivo: lista conferida na leitura da matéria, uma linha por link. Linha com município vale só
+# para aquele ponto (mesma matéria com fatos diferentes) e passa na frente da linha geral do link.
+ARQ_MODALIDADE = 'modalidade_cultivo.csv'
+MODALIDADES = {  # chave: (rótulo, folha)
+    'externo': ('Externo (a céu aberto)', 'folha_cannabis.svg'),
+    'indoor': ('Indoor ou estufa', 'folha_indoor.svg'),
+    'misto': ('Misto (externo e estufa)', 'folha_misto.svg'),
+    'nao_informado': ('Ambiente não informado', 'folha_nao_informado.svg'),
+    'sem_plantio': ('Sem plantio no local', 'folha_nao_informado.svg'),
+}
+MODALIDADE = {}
+if os.path.exists(ARQ_MODALIDADE):
+    _amd = pd.read_csv(ARQ_MODALIDADE, dtype=str).fillna('')
+    _amd['chave'] = _norm_link(_amd['link']) + '|' + _amd['municipio'].str.strip().str.lower()
+    MODALIDADE = _amd.set_index('chave').to_dict('index')
 def rotina_limpeza(texto):
     if pd.isna(texto): return ""
     t = re.sub(r'\(.*?\)', '', str(texto)) 
@@ -411,9 +426,13 @@ if os.path.exists('tis_alerta.geojson'):
 ICON_LEAF = "folha_cannabis.svg"  # folha própria do Observatório; o CSS (.pt-folha, .grupo-folha) está em busca_mapa.html
 codigo_cluster_js = """function(c) {
     var n = c.getChildCount(), l = n < 10 ? 46 : (n < 50 ? 56 : 68), a = Math.round(l * 0.78);
-    return L.divIcon({ html: '<span>' + n + '</span>', className: 'grupo-folha', iconSize: L.point(l, a) });
+    // grupo de uma modalidade só leva a cor dela; grupo com mais de uma fica verde
+    var ms = {}; c.getAllChildMarkers().forEach(function(m) { ms[(m.options.icon.options.className.match(/m-[a-z_]+/) || [''])[0]] = 1; });
+    var k = Object.keys(ms), cor = k.length === 1 ? ' ' + k[0] : '';
+    return L.divIcon({ html: '<span>' + n + '</span>', className: 'grupo-folha' + cor, iconSize: L.point(l, a) });
 }"""
 marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False, icon_create_function=codigo_cluster_js).add_to(mapa)
+PONTOS_SEM_MODALIDADE, CONTAGEM_MODALIDADE = [], {}
 BUSCA_PONTOS = []  # índice da barra de pesquisa (um item por ponto do mapa)
 # Célula vazia recebe o texto padrão. Não usar .replace('nan', ...): quebra palavras como "financiamento".
 def _campo(linha, coluna, padrao):
@@ -435,7 +454,7 @@ for index, row in df_mapa.iterrows():
     if eh_complementar:
         _coleta = 'inserção manual do pesquisador' if str(row.get('origem_coleta')).startswith('Inserção manual') else 'busca complementar dirigida'
         _prec = str(row.get('precisao_local')).strip() if pd.notna(row.get('precisao_local')) and str(row.get('precisao_local')).strip() else ('bairro' if pd.notna(row.get('lat_bairro')) else 'município')
-        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>{('<b>Tipo:</b> ' + tipo_cultivo + ' · ') if tipo_cultivo.strip() else ''}<b>Precisão:</b> {_prec} · <b>Coleta:</b> {_coleta}</div>"
+        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'><b>Precisão:</b> {_prec} · <b>Coleta:</b> {_coleta}</div>"
 
     if pd.notna(row.get('local_preciso')) and row.get('local_preciso'):
         alerta_extra += f"<div style='color: #000; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>📌 <b>Posição do ponto:</b> {row['local_preciso']}</div>"
@@ -474,13 +493,21 @@ for index, row in df_mapa.iterrows():
     else:
         alerta_fluvial, tag_fluvial = "", ""
 
-    html_tooltip = f"<div style='font-family: Arial; font-size: 12px; padding: 6px; min-width: 300px; max-width: 450px; white-space: normal; line-height: 1.4; white-space: normal !important; overflow-wrap: break-word; word-break: normal;'><b style='color: #1a1a1a; font-size: 13px; text-transform: uppercase;'>📍 {local_exato}</b><hr style='margin:4px 0;'><span style='color: #555;'>Data: {data_op}</span><br>{tag_fluvial}<span style='color: #1a1a1a;'><b>🌿 Erradicação Reportada:</b> {qtd}</span><br></div>"
+    # Modalidade de cultivo (modalidade_cultivo.csv)
+    _md = MODALIDADE.get(_chave_ponto) or MODALIDADE.get(_chave_ponto.split('|')[0] + '|')
+    if not _md: PONTOS_SEM_MODALIDADE.append(titulo)
+    _mod = _md['modalidade'] if _md else 'nao_informado'
+    CONTAGEM_MODALIDADE[_mod] = CONTAGEM_MODALIDADE.get(_mod, 0) + 1
+    _inferida = bool(_md) and _md['evidencia'] == 'inferida'
+    linha_modalidade = f"<div style='margin-bottom: 4px;'>🌱 <b>Modalidade:</b> {MODALIDADES[_mod][0]}" + ("<br><span style='color: #55645c; font-size: 11px;'>Inferida pelo contexto: a fonte não descreve o ambiente do cultivo.</span>" if _inferida else "") + "</div>"
+
+    html_tooltip = f"<div style='font-family: Arial; font-size: 12px; padding: 6px; min-width: 300px; max-width: 450px; white-space: normal; line-height: 1.4; white-space: normal !important; overflow-wrap: break-word; word-break: normal;'><b style='color: #1a1a1a; font-size: 13px; text-transform: uppercase;'>📍 {local_exato}</b><hr style='margin:4px 0;'><span style='color: #555;'>Data: {data_op}</span><br>{tag_fluvial}<span style='color: #1a1a1a;'><b>🌿 Erradicação Reportada:</b> {qtd}</span><br><span style='color: #555;'>Modalidade: {MODALIDADES[_mod][0]}</span></div>"
     
-    html_popup = f"<div style='font-family: Arial; width: 100%; max-width: 300px; font-size: 12px; line-height: 1.6; color: #333; overflow-wrap: break-word;'><h4 style='color: #1a1a1a; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; font-weight: 900;'>{titulo}</h4>{alerta_extra}{alerta_simultaneidade}{alerta_indigena}{alerta_fluvial}<div style='border-top: 2px solid #1a1a1a; border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 10px; font-size: 12px;'><div style='margin-bottom: 4px;'>📍 <b>Local:</b> {local_exato}</div><div style='margin-bottom: 4px;'>📅 <b>Data:</b> {data_op}</div><div style='margin-bottom: 4px;'>🚓 <b>Agência:</b> {instituicao}</div><div style='margin-bottom: 4px;'>🌿 <b>Pés Erradicados:</b> {qtd}</div><div style='margin-bottom: 4px;'>📦 <b>Maconha Prensada:</b> {prensado}</div><div style='margin-bottom: 4px;'><img src='pistola.png' style='width: 16px; height: auto; vertical-align: middle; margin-right: 4px; padding-bottom: 2px;'> <b>Armamento:</b> {armas}</div></div><div style='background: #f8f9fa; padding: 12px; margin: 10px 0; border-left: 4px solid #27ae60; max-height: 140px; overflow-y: auto; text-align: justify; font-size: 11px;'>{resumo}</div><a href='{link}' target='_blank' style='display: block; text-align: center; background: #1a1a1a; color: white; padding: 10px; text-decoration: none; font-weight: bold; border-radius: 4px; border: 1px solid #000;'>🔗 ACESSAR FONTE DOCUMENTAL</a></div>"
+    html_popup = f"<div style='font-family: Arial; width: 100%; max-width: 300px; font-size: 12px; line-height: 1.6; color: #333; overflow-wrap: break-word;'><h4 style='color: #1a1a1a; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; font-weight: 900;'>{titulo}</h4>{alerta_extra}{alerta_simultaneidade}{alerta_indigena}{alerta_fluvial}<div style='border-top: 2px solid #1a1a1a; border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 10px; font-size: 12px;'><div style='margin-bottom: 4px;'>📍 <b>Local:</b> {local_exato}</div><div style='margin-bottom: 4px;'>📅 <b>Data:</b> {data_op}</div><div style='margin-bottom: 4px;'>🚓 <b>Agência:</b> {instituicao}</div><div style='margin-bottom: 4px;'>🌿 <b>Pés Erradicados:</b> {qtd}</div>{linha_modalidade}<div style='margin-bottom: 4px;'>📦 <b>Maconha Prensada:</b> {prensado}</div><div style='margin-bottom: 4px;'><img src='pistola.png' style='width: 16px; height: auto; vertical-align: middle; margin-right: 4px; padding-bottom: 2px;'> <b>Armamento:</b> {armas}</div></div><div style='background: #f8f9fa; padding: 12px; margin: 10px 0; border-left: 4px solid #27ae60; max-height: 140px; overflow-y: auto; text-align: justify; font-size: 11px;'>{resumo}</div><a href='{link}' target='_blank' style='display: block; text-align: center; background: #1a1a1a; color: white; padding: 10px; text-decoration: none; font-weight: bold; border-radius: 4px; border: 1px solid #000;'>🔗 ACESSAR FONTE DOCUMENTAL</a></div>"
 
     _mk = folium.Marker(
         location=[row['latitude'], row['longitude']], 
-        icon=folium.DivIcon(html='', class_name='pt-folha', icon_size=(42, 33)), 
+        icon=folium.DivIcon(html='', class_name=f'pt-folha m-{_mod}', icon_size=(42, 33)), 
         tooltip=folium.Tooltip(html_tooltip, sticky=False, direction='auto'), 
         popup=folium.Popup(html_popup, max_width=350)
     ).add_to(marker_cluster)
@@ -488,8 +515,9 @@ for index, row in df_mapa.iterrows():
     _extra = []
     if _ti: _extra.append('terra indigena territorio originario ' + _ti['terras_indigenas'])
     if _fl: _extra.append('fluvial ilha rio' if _fl['tipo'] == 'fluvial' else 'embarcacao barco balsa apreensao')
+    _extra.append('modalidade ' + {'externo': 'externo ceu aberto', 'indoor': 'indoor estufa', 'misto': 'misto externo estufa', 'nao_informado': 'ambiente nao informado', 'sem_plantio': 'sem plantio'}[_mod])
     BUSCA_PONTOS.append({
-        'tp': 'pt', 'm': _mk.get_name(),
+        'tp': 'pt', 'm': _mk.get_name(), 'md': _mod,
         'l': f"{local_exato} · {data_op}",
         's': titulo[:140],
         'k': ' '.join([NOME_UF.get(str(row.get('sigla_uf', '')), ''), instituicao, qtd,
@@ -498,6 +526,14 @@ for index, row in df_mapa.iterrows():
         'mun': f"{str(row.get('municipio_match', '')).title()} - {str(row.get('sigla_uf', ''))}",
         'lat': float(row['latitude']), 'lon': float(row['longitude']),
     })
+
+logger.info(f"Modalidade de cultivo ('{ARQ_MODALIDADE}'): {CONTAGEM_MODALIDADE}")
+if PONTOS_SEM_MODALIDADE:
+    logger.warning(f"{len(PONTOS_SEM_MODALIDADE)} pontos sem linha em '{ARQ_MODALIDADE}' (aparecem como não informado): {sorted(set(PONTOS_SEM_MODALIDADE))[:10]}")
+FILTRO_MODALIDADE = ''.join(
+    f'<label class="leg leg-mod"><input type="checkbox" data-mod="{_k}" checked><span><img src="{_img}" alt=""></span>'
+    f'<span>{_rot}</span><b>{CONTAGEM_MODALIDADE[_k]}</b></label>'
+    for _k, (_rot, _img) in MODALIDADES.items() if CONTAGEM_MODALIDADE.get(_k))
 
 # ---------- Índice da barra de pesquisa ----------
 _por_mun = {}
@@ -510,7 +546,7 @@ for _mun, _lst in _por_mun.items():
     INDICE_BUSCA.append({'tp': 'mun', 'l': _mun, 's': f"{len(_lst)} registro(s) no Atlas", 'k': NOME_UF.get(_uf, ''),
                          'b': [[min(_la), min(_lo)], [max(_la), max(_lo)]]})
 for _b in BUSCA_PONTOS:
-    INDICE_BUSCA.append({k: _b[k] for k in ('tp', 'm', 'l', 's', 'k', 'o')})
+    INDICE_BUSCA.append({k: _b[k] for k in ('tp', 'm', 'md', 'l', 's', 'k', 'o')})
 if os.path.exists('tis_alerta.geojson'):
     with open('tis_alerta.geojson', encoding='utf-8') as _f:
         _tis_b = json.load(_f)
@@ -571,7 +607,9 @@ elementos_interface = f"""
     <details class="painel-info" id="painelInfo" open>
         <summary>Legenda e créditos</summary>
         <div class="painel-corpo">
-            <div class="leg"><span><img src="{ICON_LEAF}" alt=""></span><span>Ponto de intervenção</span></div>
+            <div class="leg-titulo">Intervenções por modalidade de cultivo</div>
+            <div id="filtroModalidade">{FILTRO_MODALIDADE}</div>
+            <div class="leg-titulo">Áreas e rios</div>
             <div class="leg"><span><i class="q q-area"></i></span><span>Área de concentração histórica</span></div>
             <div class="leg"><span><i class="q q-ti"></i></span><span>Terra indígena citada (FUNAI)</span></div>
             <div class="leg"><span><i class="q q-rio"></i></span><span>Rio citado nas matérias (ANA)</span></div>

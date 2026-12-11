@@ -27,10 +27,10 @@ O script `gerador_mapa.py` lê as bases, harmoniza nomes de municípios e UFs, a
                               │
               correções de registro, eventos repetidos
                               │
-         ┌────────────────────┼────────────────────┐
-         ▼                    ▼                    ▼
-  [ Ponto no mapa ]   [ Alerta de TI ]     [ Alerta fluvial ]
-  sede do município,  alertas_ti.csv +     alertas_fluviais.csv +
+         ┌────────────────────┼────────────────────┬────────────────────┐
+         ▼                    ▼                    ▼                    ▼
+  [ Ponto no mapa ]   [ Alerta de TI ]     [ Alerta fluvial ]    [ Modalidade ]
+  sede do município,  alertas_ti.csv +     alertas_fluviais.csv + modalidade_cultivo.csv
   ou coordenada       polígonos FUNAI      traçado do rio (ANA)
   própria conferida
 ```
@@ -56,6 +56,26 @@ Os polígonos oficiais dessas TIs estão em `tis_alerta.geojson` (geometria simp
 - **`embarcacao`:** apreensão de droga em barco ou balsa; não é plantio e recebe um rótulo próprio.
 
 Quando a matéria fala genericamente em "ilhas do rio São Francisco" numa operação com vários municípios, o alerta vai só para os municípios efetivamente banhados pelo rio, conferidos no traçado oficial da ANA (Base Hidrográfica Ottocodificada 2017, escala 1:50.000, curso d'água 76). Esse traçado está em `rio_sao_francisco.geojson` e aparece como camada do mapa. A mesma camada mostra os demais rios e riachos que as matérias relacionam a erradicações (`rios_citados.geojson`: Canindé, Jacaré-Guaçu, Abacaxis, Riacho Pequeno, Riacho Madeira e Riacho do Olho-d'Água; ANA, BHO 6, 2022). Estar na camada não gera alerta: o alerta exige plantio em ilha ou margem. A base da ANA serve como contexto e filtro, nunca para inventar rota de escoamento.
+
+### 🌱 Modalidade de cultivo
+
+`modalidade_cultivo.csv` classifica cada notícia pelo ambiente em que as plantas cresciam. A mesma lista alimenta o Atlas (cor da folha, popup, filtro na legenda e busca) e o dashboard.
+
+| Valor | Quando usar |
+|---|---|
+| `externo` | cultivo a céu aberto: roça, ilha, caatinga, mata, terreno, quintal |
+| `indoor` | ambiente protegido: estufa, cômodo, prédio |
+| `misto` | a mesma operação encontrou os dois |
+| `nao_informado` | a fonte não permite saber, inclusive balanço agregado e textos que só dizem "casa" ou "sítio" |
+| `sem_plantio` | apreensão, transporte ou estatística, sem plantio no local |
+
+- **`evidencia`:** `explicita` quando a fonte descreve o ambiente (ou a lavoura em covas ou hectares). `inferida` quando não descreve, mas o contexto indica campo aberto: em geral, mil pés ou mais, toneladas ou várias áreas em zona rural. O popup avisa quando a modalidade é inferida.
+- **`trecho_fonte` e `origem_trecho`:** o trecho que sustenta a decisão e de onde ele saiu, do registro do Observatório ou da matéria aberta para conferência.
+- **`municipio`:** fica vazio quando a classificação vale para toda a matéria. Preenchido, vale só para aquele município (mesma matéria com fatos diferentes) e prevalece sobre a linha geral.
+- Notícia nova sem linha na lista aparece como "não informado", e os dois geradores avisam no terminal.
+- A coluna `tipo_cultivo` de `dados_complementares.csv` é a anotação da coleta; a classificação que vale é a desta lista.
+
+Os casos indoor vieram sobretudo da busca complementar, que procurou esse tipo de ocorrência. A proporção entre modalidades descreve a base, não os plantios do país.
 
 ### 🗺️ Demais elementos do mapa
 
@@ -99,7 +119,7 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 ├── index.html                   # Atlas (produto final)
 ├── dashboard.html               # Dashboard (produto final)
 ├── busca_mapa.html              # barra de pesquisa e temas claro/escuro do Atlas (embutido no index.html)
-├── folha_cannabis.svg           # folha usada nos pontos, agrupamentos e legenda
+├── folha_*.svg                  # folhas dos pontos, agrupamentos e legenda, uma cor por modalidade
 │
 │   Bases de ocorrências
 ├── dados_antigos.csv            # base histórica consolidada
@@ -112,6 +132,7 @@ python gerador_dashboard.py   # regenera os dados do dashboard (dashboard.html)
 ├── coordenadas_proprias.csv     # coordenada própria para lugar identificado sem ambiguidade
 ├── alertas_ti.csv               # pontos com alerta de terra indígena
 ├── alertas_fluviais.csv         # pontos com alerta fluvial ou de embarcação
+├── modalidade_cultivo.csv       # ambiente do cultivo (externo, indoor, misto), com o trecho da fonte
 ├── ajustes_dashboard.csv        # registros que entram no dashboard por decisão manual
 │
 │   Camadas geográficas (simplificadas para exibição)
