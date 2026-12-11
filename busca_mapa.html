@@ -79,12 +79,18 @@
     .leg-mod:has(input:not(:checked)) img { opacity: .35; }
     .creditos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: 11px; color: var(--texto-2); }
     .creditos b { font-weight: 500; color: var(--texto); }
-    .painel-info summary:focus-visible, .titulo-link:focus-visible, .leaf-btn:focus-visible, .botao-tema:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+    .painel-info summary:focus-visible, .titulo-link:focus-visible, .mol-btn:focus-visible, .botao-tema:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
 
-    /* ---------- Árvore que leva ao dashboard ---------- */
-    .leaf-btn { position: fixed; top: 86px; left: 12px; z-index: 1000; display: block; width: 72px; }
-    .leaf-btn svg { display: block; width: 72px; height: 95px; overflow: visible; transition: filter .2s; filter: drop-shadow(var(--sombra-folha)); }
-    .leaf-btn:hover svg { filter: drop-shadow(0 0 7px rgba(127,212,143,.6)); }
+    /* ---------- Fórmulas dos canabinoides: levam ao dashboard ---------- */
+    .mol-btn {
+        --mol-letra: var(--texto); position: fixed; top: 70px; left: 10px; z-index: 1000; width: 118px; box-sizing: border-box; padding: 10px 10px 8px;
+        display: flex; flex-direction: column; gap: 8px; text-align: center; text-decoration: none; border-radius: 6px; transition: background .15s, border-color .15s, opacity .25s, visibility .25s;
+        background: var(--painel); color: var(--texto-2); border: 1px solid var(--borda); box-shadow: var(--sombra);
+    }
+    .mapa-aproximado .mol-btn { opacity: 0; visibility: hidden; }  /* some depois do primeiro zoom */
+    .mol-btn:hover { background: var(--painel-2); border-color: var(--verde); }
+    .mol { display: block; font-size: 10px; line-height: 1.2; letter-spacing: .04em; }
+    .mol svg { display: block; width: 100%; height: 60px; fill: none; stroke: var(--verde-claro); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
     /* ---------- Controles do Leaflet ---------- */
     .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 86px 32px 0 0; }  /* centrado sob a rosa dos ventos */
@@ -162,7 +168,7 @@
         .rosa-ventos svg { width: 34px; height: 34px; }
         .painel-info { right: 8px; bottom: 24px; width: auto; max-width: 235px; font-size: 11px; }
         .painel-info summary { gap: 12px; padding: 8px 12px; }
-        .leaf-btn { width: 48px; } .leaf-btn svg { width: 48px; height: 63px; }
+        .mol-btn { width: 84px; padding: 6px 6px 5px; gap: 4px; } .mol svg { height: 44px; }
         .leaflet-control-mouseposition { display: none !important; }
         .busca-caixa { height: 34px; }
         .busca-caixa input { font-size: 16px; }  /* 16px evita o zoom automático do iOS */
@@ -238,11 +244,12 @@
             }
             barra.style.visibility = 'visible';
             var z = document.getElementById('botaoTema'), cam = document.querySelector('.leaflet-control-layers'),
-                pe = document.getElementById('leafBtn');
+                pe = document.getElementById('dashBtn');
             if (z && cam && pe) {
                 var rz = z.getBoundingClientRect(), rc = cam.getBoundingClientRect();
-                pe.style.left = rz.left + 'px';  /* árvore no meio da borda esquerda, entre o botão de tema e as camadas */
-                pe.style.top = Math.max(rz.bottom + 8, (rz.bottom + rc.top) / 2 - pe.offsetHeight / 2) + 'px';
+                pe.style.left = rz.left + 'px';  /* fórmulas no meio da borda esquerda, entre o botão de tema e as camadas */
+                pe.style.top = Math.max(rz.bottom + 8, window.innerWidth <= 768 ? rc.top - pe.offsetHeight - 10  /* celular: junto às camadas, fora do mapa */
+                    : (rz.bottom + rc.top) / 2 - pe.offsetHeight / 2) + 'px';
             }
         }
         posicionar();

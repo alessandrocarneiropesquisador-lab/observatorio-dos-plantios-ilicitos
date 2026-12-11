@@ -4,7 +4,7 @@
 """
 =========================================================================================
 OBSERVATÓRIO DOS PLANTIOS ILÍCITOS NO BRASIL
-Pesquisador: Me. Alessandro Carneiro | NEVIDH - UFJF 2026
+Pesquisador: Prof. Me. Alessandro Carneiro | NEVIDH - UFJF 2026
 Objetivo: Mapeamento Sociológico e Cartografia de Precisão
 =========================================================================================
 """
@@ -575,6 +575,9 @@ logger.info(f"Barra de pesquisa: {len(INDICE_BUSCA)} itens no índice ({len(BUSC
 # =========================================================================================
 # 5. UI ESTÁTICA, CO-BRANDING INSTITUCIONAL E ACABAMENTO DE ALTO PADRÃO
 # =========================================================================================
+# Fórmulas estruturais dos canabinoides (botão do dashboard); coordenadas do PubChem
+with open('moleculas.html', encoding='utf-8') as _f:
+    FORMULAS = _f.read()
 elementos_interface = f"""
     
     <button class="botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
@@ -615,23 +618,18 @@ elementos_interface = f"""
             <div class="leg"><span><i class="q q-rio"></i></span><span>Rio citado nas matérias (ANA)</span></div>
             <div class="creditos">
                 <b>Coordenação:</b> Prof. Dr. Paulo Fraga<br>
-                <b>Desenvolvimento:</b> Me. Alessandro Carneiro<br>
-                <b>Dados:</b> Me. Alessandro Carneiro e Maria Alice Vallo<br>
+                <b>Desenvolvimento:</b> Prof. Me. Alessandro Carneiro<br>
+                <b>Dados:</b> Prof. Me. Alessandro Carneiro e Maria Alice Vallo<br>
                 <b>Parceiro:</b> Canabis Monitor<br>
                 NEVIDH - UFJF 2026
             </div>
         </div>
     </details>
 
-    <a class="leaf-btn" id="leafBtn" href="dashboard.html" target="_blank" rel="noopener noreferrer"
-       title="Abrir o dashboard estatístico do Atlas (descritiva e inferencial por UF)" aria-label="Dashboard estatístico">
-        <svg viewBox="0 0 100 132" aria-hidden="true">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
           <defs>
             <linearGradient id="pfGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#7fd48f"/><stop offset="60%" stop-color="#3f9a58"/><stop offset="100%" stop-color="#23693a"/>
-            </linearGradient>
-            <linearGradient id="pfCaule" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6fb57f"/><stop offset="100%" stop-color="#3b7a4e"/>
             </linearGradient>
             <!-- folíolo serrilhado: base em (0,0), ponta em (0,-55) -->
             <path id="pfBlade" d="M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z"/>
@@ -645,37 +643,13 @@ elementos_interface = f"""
               <use href="#pfBlade" transform="rotate(36) scale(0.88)"/>
               <use href="#pfBlade" transform="rotate(0) scale(1)"/>
             </g>
-            <filter id="pfSombra" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity="0.35"/>
-            </filter>
           </defs>
-          <g filter="url(#pfSombra)">
-            <ellipse cx="50" cy="122" rx="15" ry="2.4" fill="#000" opacity="0.16"/>
-            <g stroke="url(#pfCaule)" stroke-linecap="round" fill="none">
-              <path d="M50,122 C49.3,102 50.7,72 50,22" stroke-width="3"/>
-              <path d="M49.8,106 C43,103 36,98 28,92" stroke-width="1.8"/>
-              <path d="M50.2,106 C57,103 64,98 72,92" stroke-width="1.8"/>
-              <path d="M49.8,88 C44,85 38,80 32,74" stroke-width="1.6"/>
-              <path d="M50.2,88 C56,85 62,80 68,74" stroke-width="1.6"/>
-              <path d="M49.9,70 C45.5,67 41.5,62 37,57" stroke-width="1.4"/>
-              <path d="M50.1,70 C54.5,67 58.5,62 63,57" stroke-width="1.4"/>
-              <path d="M49.9,52 C47,49.5 44.5,46 42,42" stroke-width="1.2"/>
-              <path d="M50.1,52 C53,49.5 55.5,46 58,42" stroke-width="1.2"/>
-            </g>
-            <use href="#pfFolha" transform="translate(28,92) rotate(-56) scale(0.46)"/>
-            <use href="#pfFolha" transform="translate(72,92) rotate(56) scale(0.46)"/>
-            <use href="#pfFolha" transform="translate(50,106) rotate(-8) scale(0.2)"/>
-            <use href="#pfFolha" transform="translate(32,74) rotate(-48) scale(0.42)"/>
-            <use href="#pfFolha" transform="translate(68,74) rotate(48) scale(0.42)"/>
-            <use href="#pfFolha" transform="translate(50,88) rotate(8) scale(0.19)"/>
-            <use href="#pfFolha" transform="translate(37,57) rotate(-40) scale(0.36)"/>
-            <use href="#pfFolha" transform="translate(63,57) rotate(40) scale(0.36)"/>
-            <use href="#pfFolha" transform="translate(50,70) rotate(-6) scale(0.18)"/>
-            <use href="#pfFolha" transform="translate(42,42) rotate(-30) scale(0.29)"/>
-            <use href="#pfFolha" transform="translate(58,42) rotate(30) scale(0.29)"/>
-            <use href="#pfFolha" transform="translate(50,24) scale(0.36)"/>
-          </g>
-        </svg>
+    </svg>
+    {FORMULAS}
+    <a class="mol-btn" id="dashBtn" href="dashboard.html" target="_blank" rel="noopener noreferrer"
+       title="Abrir o dashboard estatístico do Atlas (descritiva e inferencial por UF)" aria-label="Dashboard estatístico">
+        <span class="mol"><svg aria-hidden="true"><use href="#molTHC"/></svg>THC</span>
+        <span class="mol"><svg aria-hidden="true"><use href="#molCBD"/></svg>CBD</span>
     </a>
 """
 mapa.get_root().html.add_child(folium.Element(elementos_interface))
@@ -721,6 +695,17 @@ trava_centro_js = f"""
         vistaGeral(); reenquadrar();
         function mostrarBase() {{ map_instance.getContainer().classList.toggle('com-base', Math.round(map_instance.getZoom()) >= 6); }}
         map_instance.on('zoomend', mostrarBase); mostrarBase();
+        // Mapa aproximado: o botão das moléculas some e a legenda recolhe; na vista geral, tudo volta como estava.
+        // Só age na passagem de uma vista para a outra: legenda aberta à mão com o mapa aproximado continua aberta.
+        var aproximado = false, legendaAberta = false;
+        function limparTela() {{
+            var agora = map_instance.getZoom() > zoomGeral + 0.01, leg = document.getElementById('painelInfo');
+            if (agora === aproximado) return;
+            aproximado = agora;
+            document.documentElement.classList.toggle('mapa-aproximado', agora);
+            if (agora) {{ legendaAberta = leg.open; leg.open = false; }} else if (legendaAberta) leg.open = true;
+        }}
+        map_instance.on('zoomend', limparTela);
         map_instance.on('zoomend', gerenciar_trava_centro);
         map_instance.on('resize', vistaGeral);
         gerenciar_trava_centro();
