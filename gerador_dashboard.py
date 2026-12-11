@@ -30,6 +30,8 @@ REGRAS DE CONSTRUÇÃO DO EVENTO
    "milhares", "dezenas" e "Sem informações".
 6. Ajustes manuais: ajustes_dashboard.csv força a entrada de um registro (pelo link) com a
    quantidade de pés indicada, passando por cima das regras 2 e 5. Cada linha traz o motivo.
+7. Modalidade: externo, indoor, misto ou não informado, conforme modalidade_cultivo.csv (lista
+   conferida na leitura da matéria, a mesma do Atlas). Não altera a seleção nem a soma de pés.
 """
 import json
 import logging
@@ -49,6 +51,7 @@ ARQ_NOVO = 'dados_novos.csv'
 ARQ_COMPLEMENTAR = 'dados_complementares.csv'
 ARQ_EVENTOS_REPETIDOS = 'eventos_repetidos.csv'
 ARQ_AJUSTES = 'ajustes_dashboard.csv'
+ARQ_MODALIDADE = 'modalidade_cultivo.csv'
 ARQ_DASHBOARD = 'dashboard.html'
 ARQ_AUDITORIA = 'eventos_dashboard.csv'
 
@@ -216,12 +219,22 @@ def montar_eventos():
         base.loc[marca, 'situacao'] = 'evento'
         logger.info(f"Ajustes manuais ('{ARQ_AJUSTES}'): {int(marca.sum())} registros.")
     base['regiao'] = base['uf'].map(REGIAO)
-    colunas = ['situacao', 'uf', 'regiao', 'ano', 'pes', 'regra_pes', 'origem', 'data', 'município', 'Estado',
+    base['modalidade'], base['evidencia_modalidade'] = 'nao_informado', ''
+    if os.path.exists(ARQ_MODALIDADE):
+        md = pd.read_csv(ARQ_MODALIDADE, dtype=str).fillna('')
+        lista = {(l, m): (a, e) for l, m, a, e in zip(_link(md['link']), _txt(md['municipio']), md['modalidade'], md['evidencia'])}
+        achado = [lista.get((l, m)) or lista.get((l, '')) for l, m in zip(_link(base['Link de acesso']), _txt(base['município']))]
+        base['modalidade'] = [a[0] if a else 'nao_informado' for a in achado]
+        base['evidencia_modalidade'] = [a[1] if a else '' for a in achado]
+        sem = int(((base['situacao'] == 'evento') & np.array([a is None for a in achado])).sum())
+        if sem:
+            logger.warning(f"{sem} eventos sem linha em '{ARQ_MODALIDADE}' (contados como não informado).")
+    colunas = ['situacao', 'uf', 'regiao', 'ano', 'pes', 'regra_pes', 'modalidade', 'evidencia_modalidade', 'origem', 'data', 'município', 'Estado',
                'Quantidade de pés encontrados', 'Titulo da reportagem', 'Link de acesso']
     base[colunas].to_csv(ARQ_AUDITORIA, index=False, encoding='utf-8-sig')
     for s, q in base['situacao'].value_counts().items():
         logger.info(f"   {s}: {q}")
-    ev = base[base['situacao'] == 'evento'][['uf', 'regiao', 'ano', 'pes', 'origem']].copy()
+    ev = base[base['situacao'] == 'evento'][['uf', 'regiao', 'ano', 'pes', 'origem', 'modalidade', 'evidencia_modalidade']].copy()
     ev['ano'] = ev['ano'].astype(int)
     return ev.sort_values('uf', kind='stable').reset_index(drop=True)
 
@@ -294,7 +307,8 @@ def calcular(ev):
         'ols_log_pop_vs_log_pes_uf': _ols(x, y),
         'ols_ano_log10_pes_pooled': _ols(rec['ano'], rec['lg']),
     }
-    eventos = [{'uf': u, 'regiao': r, 'ano': int(a), 'pes': float(p)} for u, r, a, p in zip(ev['uf'], ev['regiao'], ev['ano'], ev['pes'])]
+    eventos = [{'uf': u, 'regiao': r, 'ano': int(a), 'pes': float(p), 'mod': m, 'inf': int(e == 'inferida'), 'compl': int(o == 'Busca complementar')}
+               for u, r, a, p, m, e, o in zip(ev['uf'], ev['regiao'], ev['ano'], ev['pes'], ev['modalidade'], ev['evidencia_modalidade'], ev['origem'])]
     # Série anual com origem do registro e mediana (a soma anual é dominada por poucas operações grandes)
     serie_anual = []
     for a, g in ev.groupby('ano'):

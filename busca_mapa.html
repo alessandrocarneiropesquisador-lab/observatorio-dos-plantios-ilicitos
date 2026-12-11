@@ -58,7 +58,7 @@
     .painel-info summary::-webkit-details-marker { display: none; }
     .painel-info summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid var(--texto-2); border-bottom: 1.5px solid var(--texto-2); transform: rotate(-135deg); margin-top: 4px; }
     .painel-info[open] summary::after { transform: rotate(45deg); margin-top: -4px; }
-    .painel-corpo { padding: 0 14px 12px; }
+    .painel-corpo { padding: 0 14px 12px; max-height: calc(100vh - 235px); overflow-y: auto; scrollbar-width: thin; color-scheme: var(--esquema); }
     .leg { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
     .leg > span:first-child { flex: 0 0 28px; display: flex; justify-content: center; }
     .leg img { width: 28px; margin: -3px 0; display: block; }
@@ -66,6 +66,17 @@
     .leg .q-area { background: color-mix(in srgb, var(--area) 22%, transparent); border: 1.5px dashed var(--area); }
     .leg .q-ti { background: color-mix(in srgb, var(--ti) 25%, transparent); border: 1.5px solid var(--ti); }
     .leg .q-rio { width: 20px; height: 3px; border-radius: 2px; background: var(--rio); }
+    .leg-titulo { margin: 8px 0 3px; font-size: 11px; color: var(--texto-2); }
+    .leg-titulo:first-child { margin-top: 0; }
+    .leg-mod { cursor: pointer; gap: 8px; border-radius: 4px; }
+    .leg-mod:hover { background: var(--painel-2); }
+    .leg-mod input { flex: 0 0 auto; width: 13px; height: 13px; margin: 0; cursor: pointer; accent-color: var(--verde); }
+    .leg-mod input:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+    .leg-mod > span:nth-child(2) { flex: 0 0 24px; display: flex; justify-content: center; }
+    .leg-mod img { width: 24px; margin: -2px 0; }
+    .leg-mod b { margin-left: auto; font-weight: 500; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+    .leg-mod:has(input:not(:checked)) { color: var(--inativo); }
+    .leg-mod:has(input:not(:checked)) img { opacity: .35; }
     .creditos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: 11px; color: var(--texto-2); }
     .creditos b { font-weight: 500; color: var(--texto); }
     .painel-info summary:focus-visible, .titulo-link:focus-visible, .leaf-btn:focus-visible, .botao-tema:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
@@ -91,6 +102,10 @@
 
     /* ---------- Folhas e agrupamentos ---------- */
     .pt-folha, .grupo-folha { background: url(folha_cannabis.svg) center / contain no-repeat; filter: drop-shadow(var(--sombra-folha)); transition: filter .15s; }
+    .m-indoor { background-image: url(folha_indoor.svg); }
+    .m-misto { background-image: url(folha_misto.svg); }
+    .m-nao_informado, .m-sem_plantio { background-image: url(folha_nao_informado.svg); }
+    .pt-folha.m-sem_plantio, .leg-mod:has([data-mod="sem_plantio"]) img { opacity: .55; }
     .pt-folha:hover, .grupo-folha:hover { filter: drop-shadow(0 0 6px rgba(127,212,143,.75)); z-index: 9999 !important; }
     .grupo-folha span {
         position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 22px; height: 19px; padding: 0 6px; box-sizing: border-box;
@@ -287,12 +302,28 @@
             ativo = i;
         }
 
+        // Filtro por modalidade de cultivo (caixas da legenda): tira e devolve os pontos ao agrupamento
+        var filtros = document.querySelectorAll('#filtroModalidade input');
+        function aplicarFiltro(caixa) {
+            var pontos = INDICE_BUSCA.filter(function(e) { return e.tp === 'pt' && e.md === caixa.dataset.mod; })
+                                     .map(function(e) { return window[e.m]; }).filter(Boolean);
+            if (caixa.checked) cluster.addLayers(pontos); else { mapa.closePopup(); cluster.removeLayers(pontos); }
+        }
+        filtros.forEach(function(c) {
+            c.checked = true;  // o navegador pode guardar a caixa desmarcada ao recarregar
+            c.addEventListener('change', function() { aplicarFiltro(c); });
+        });
+        function garantirVisivel(mod) {
+            filtros.forEach(function(c) { if (c.dataset.mod === mod && !c.checked) { c.checked = true; aplicarFiltro(c); } });
+        }
+
         function ir(e) {
             caixaRes.style.display = 'none';
             entrada.setAttribute('aria-expanded', 'false');
             entrada.blur();
             if (e.tp === 'pt') {
                 var m = window[e.m];
+                garantirVisivel(e.md);
                 if (m) cluster.zoomToShowLayer(m, function() { m.openPopup(); });
             } else if (e.b) {
                 var b = L.latLngBounds(e.b);
