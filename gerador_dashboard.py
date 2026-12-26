@@ -202,10 +202,14 @@ def montar_eventos():
         logger.info(f"Mesmo fato em dois veículos ('{ARQ_EVENTOS_REPETIDOS}'): {int(marca.sum())} registros retirados.")
 
     if os.path.exists(ARQ_EXCLUIDOS):
-        fora = set(_link(pd.read_csv(ARQ_EXCLUIDOS, dtype=str)['link']))
-        marca = _link(base['Link de acesso']).isin(fora)
+        exc = pd.read_csv(ARQ_EXCLUIDOS, dtype=str)
+        mun = exc['municipio'].fillna('').str.strip().str.lower() if 'municipio' in exc else pd.Series('', index=exc.index)
+        fora = set(_link(exc['link'])[mun == ''])
+        pares = set(zip(_link(exc['link'])[mun != ''], mun[mun != '']))
+        lk = _link(base['Link de acesso'])
+        marca = lk.isin(fora) | pd.Series([(l, str(m).strip().lower()) in pares for l, m in zip(lk, base['município'])], index=base.index)
         base = base[~marca].copy()
-        logger.info(f"Matéria não localizada ('{ARQ_EXCLUIDOS}'): {int(marca.sum())} registros retirados.")
+        logger.info(f"Registros excluídos ('{ARQ_EXCLUIDOS}'): {int(marca.sum())} registros retirados.")
 
     base['uf'] = base['Estado'].apply(ler_uf)
     base['ano'] = [ler_ano(d, o == 'Base do Observatório') for d, o in zip(base['data'], base['origem'])]
