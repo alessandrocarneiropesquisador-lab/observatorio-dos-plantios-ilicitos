@@ -3,72 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard de erradicação</title>
+<title>Dashboard estatístico · Observatório dos Plantios Ilícitos</title>
+<meta name="description" content="Dashboard estatístico do Observatório dos Plantios Ilícitos (NEVIDH/UFJF): erradicação de plantios de cannabis noticiada no Brasil, por região, UF e modalidade de cultivo.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38 -57 76 76'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%237fd48f'/%3E%3Cstop offset='60%25' stop-color='%233f9a58'/%3E%3Cstop offset='100%25' stop-color='%2323693a'/%3E%3C/linearGradient%3E%3Cpath id='b' d='M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z'/%3E%3C/defs%3E%3Cline x1='0' y1='0' x2='1' y2='18' stroke='%234f9d5f' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='url(%23g)' stroke='%230c2415' stroke-width='1.2'%3E%3Cuse href='%23b' transform='rotate(-112) scale(0.34)'/%3E%3Cuse href='%23b' transform='rotate(112) scale(0.34)'/%3E%3Cuse href='%23b' transform='rotate(-74) scale(0.64)'/%3E%3Cuse href='%23b' transform='rotate(74) scale(0.64)'/%3E%3Cuse href='%23b' transform='rotate(-36) scale(0.88)'/%3E%3Cuse href='%23b' transform='rotate(36) scale(0.88)'/%3E%3Cuse href='%23b' transform='rotate(0) scale(1)'/%3E%3C/g%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  /* Mesmo tema do Atlas (busca_mapa.html): cabeçalho e indicadores escuros; gráficos e textos em fundo claro, para leitura e impressão. */
-  :root { --fundo:#0f1714; --painel:#18231e; --borda:#33443c; --claro:#e6ece8; --claro-2:#9db0a6; --verde-claro:#7fd48f;
-          --bg:#eef2ef; --card:#ffffff; --ink:#17211c; --mut:#55645c; --line:#d5ddd8; --acc:#1f5a3a; --leaf:#1f5a3a; --soft:#f1f5f2; color-scheme: light; }
-  [data-tema="claro"] { --fundo:#ffffff; --painel:#f1f5f2; --borda:#c9d4ce; --claro:#17211c; --claro-2:#50605a; --verde-claro:#1f6b43; --painel-2:#e3ebe6; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter','Segoe UI',system-ui,-apple-system,Arial,sans-serif; }
-  header, .kpis { background:var(--fundo); color:var(--claro); }
-  header { padding:22px 24px 16px; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-  .topbar > div { flex:1 1 320px; }
-  .formulas { --mol-letra:var(--claro); display:flex; align-items:center; gap:22px; flex:0 0 auto !important; opacity:.62; }
-  .formulas span { font-size:10px; letter-spacing:.04em; text-align:center; color:var(--claro-2); }
-  .formulas svg { display:block; width:104px; height:60px; fill:none; stroke:var(--verde-claro); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
-  @media (max-width: 1240px) { .formulas { display:none; } }
-  h1 { font-size:21px; font-weight:600; margin:0 0 6px; display:flex; align-items:center; gap:10px; }
-  h1 .folha { flex:0 0 auto; width:38px; height:30px; }
-  header p { margin:0; color:var(--claro-2); font-size:13px; line-height:1.55; max-width:100ch; }
-  .back { font-size:13px; font-weight:500; color:var(--claro); text-decoration:none; background:var(--painel); border:1px solid var(--borda); padding:8px 14px; border-radius:6px; white-space:nowrap; transition:background .15s, border-color .15s; }
-  .back:hover, .botao-tema:hover { background:var(--painel-2, #22302a); border-color:#4c9a6a; }
-  .acoes { display:flex; align-items:center; gap:10px; }
-  .topbar > .acoes { flex:0 0 auto; }
-  .botao-tema { width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--claro); background:var(--painel); border:1px solid var(--borda); border-radius:6px; transition:background .15s, border-color .15s; }
-  .botao-tema svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .botao-tema .ico-lua, [data-tema="claro"] .botao-tema .ico-sol { display: none; }
-  [data-tema="claro"] .botao-tema .ico-lua { display: block; }
-  [data-tema="claro"] .kpis { border-bottom:1px solid var(--borda); }
-  .back:focus-visible, .botao-tema:focus-visible { outline:2px solid var(--verde-claro); outline-offset:2px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; padding:4px 24px 24px; }
-  .kpi { background:var(--painel); border:1px solid var(--borda); border-radius:6px; padding:14px 16px; }
-  .kpi .v { font-size:25px; font-weight:600; color:var(--claro); }
-  .kpi .l { font-size:12px; color:var(--claro-2); margin-top:4px; line-height:1.4; }
-  main { padding:20px 24px 36px; display:grid; gap:16px; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:stretch; }
-  @media (max-width: 900px) { main { grid-template-columns:minmax(0, 1fr); } }
-  .card { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:18px; min-width:0; }
+  /* Mesmo tema do Atlas (busca_mapa.html). As cores dos gráficos ficam no script (PALETA), validadas para cada tema. */
+  :root {
+    --fundo:#0c1411; --topo:#0f1714; --card:#121b17; --card-2:#17221d; --card-3:#1f2c26;
+    --borda:rgba(210,232,219,.09); --borda-forte:rgba(210,232,219,.18); --grade:rgba(210,232,219,.07);
+    --texto:#e8eeea; --texto-2:#a6b7ae; --texto-3:#84968c; --verde:#7fd48f; --verde-forte:#3aa863; --marca-texto:#0c1411;
+    --sombra:0 1px 2px rgba(0,0,0,.25), 0 10px 30px -16px rgba(0,0,0,.6);
+    --raio:14px; --fonte:'Inter','Segoe UI',system-ui,-apple-system,Arial,sans-serif; color-scheme:dark;
+  }
+  [data-tema="claro"] {
+    --fundo:#f2f5f3; --topo:#ffffff; --card:#ffffff; --card-2:#f4f7f5; --card-3:#e7eee9;
+    --borda:rgba(23,45,33,.10); --borda-forte:rgba(23,45,33,.20); --grade:rgba(23,45,33,.08);
+    --texto:#15201b; --texto-2:#4c5c54; --texto-3:#5f6c66; --verde:#1f6b43; --verde-forte:#2f8f50; --marca-texto:#ffffff;
+    --sombra:0 1px 2px rgba(20,45,32,.05), 0 10px 30px -18px rgba(20,45,32,.25); color-scheme:light;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:64px; }
+  body { margin:0; background:var(--fundo); color:var(--texto); font-family:var(--fonte); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  :focus-visible { outline:2px solid var(--verde); outline-offset:2px; border-radius:6px; }
+  .envolve { max-width:1440px; margin:0 auto; padding:0 32px; }
+
+  /* ---------- Cabeçalho ---------- */
+  .topo { background:var(--topo); border-bottom:1px solid var(--borda); background-image:radial-gradient(1200px 300px at 85% -40%, color-mix(in srgb, var(--verde) 10%, transparent), transparent 70%); }
+  .topo .envolve { padding-top:26px; padding-bottom:26px; }
+  .topo-linha { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; }
+  .topo-texto { flex:1 1 520px; min-width:0; }
+  .sobre { display:flex; align-items:center; gap:10px; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--texto-3); }
+  .sobre .folha { flex:0 0 auto; width:30px; height:24px; }
+  h1 { margin:10px 0 8px; font-size:28px; line-height:1.18; font-weight:700; letter-spacing:-.02em; }
+  .topo p { margin:0; max-width:78ch; font-size:13.5px; line-height:1.6; color:var(--texto-2); }
+  .selos { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .selo { display:inline-flex; align-items:center; gap:8px; height:28px; padding:0 11px; border-radius:99px; border:1px solid var(--borda); background:var(--card-2); font-size:12px; color:var(--texto-2); }
+  .selo-data::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--verde); box-shadow:0 0 0 3px color-mix(in srgb, var(--verde) 22%, transparent); }
+  .formulas { --mol-letra:var(--texto-2); flex:0 0 auto; display:flex; align-items:center; gap:18px; padding-top:6px; opacity:.75; }
+  .formulas span { font-size:9.5px; font-weight:600; letter-spacing:.14em; text-align:center; color:var(--texto-3); }
+  .formulas svg { display:block; width:96px; height:56px; margin-bottom:4px; fill:none; stroke:var(--verde); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+  @media (max-width:1320px) { .formulas { display:none; } }
+  .acoes { flex:0 0 auto; display:flex; align-items:center; gap:8px; }
+  .botao { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:38px; padding:0 14px; border-radius:10px; border:1px solid var(--borda); background:var(--card-2); color:var(--texto); font:500 13px var(--fonte); text-decoration:none; white-space:nowrap; cursor:pointer; transition:background .15s, border-color .15s; }
+  .botao:hover { background:var(--card-3); border-color:var(--borda-forte); }
+  .botao-tema { width:38px; padding:0; color:var(--texto-2); }
+  .botao-tema svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .botao-tema .ico-lua, [data-tema="claro"] .botao-tema .ico-sol { display:none; }
+  [data-tema="claro"] .botao-tema .ico-lua { display:block; }
+  .botao-atlas { background:var(--verde-forte); border-color:transparent; color:#fff; }
+  .botao-atlas:hover { background:color-mix(in srgb, var(--verde-forte) 85%, #000); border-color:transparent; }
+
+  /* ---------- Indicadores ---------- */
+  .kpis { display:grid; grid-template-columns:1.35fr repeat(4, minmax(0, 1fr)); gap:12px; margin-top:24px; }
+  .kpi { background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:16px 18px; min-width:0; }
+  .kpi .v { font-size:26px; line-height:1.15; font-weight:650; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .kpi .l { margin-top:6px; font-size:12px; line-height:1.4; color:var(--texto-2); }
+  .kpi.destaque { border-color:color-mix(in srgb, var(--verde) 35%, transparent); background:linear-gradient(160deg, color-mix(in srgb, var(--verde) 10%, var(--card)), var(--card) 70%); }
+  .kpi.destaque .v { font-size:32px; color:var(--verde); }
+
+  /* ---------- Navegação por seções ---------- */
+  .secoes { position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--fundo) 86%, transparent); -webkit-backdrop-filter:blur(12px) saturate(140%); backdrop-filter:blur(12px) saturate(140%); border-bottom:1px solid var(--borda); }
+  .secoes .envolve { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding-top:8px; padding-bottom:8px; }
+  .secoes .envolve::-webkit-scrollbar { display:none; }
+  .secoes a { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:500; color:var(--texto-2); text-decoration:none; transition:background .15s, color .15s; }
+  .secoes a b { font-size:10.5px; font-weight:600; color:var(--texto-3); font-variant-numeric:tabular-nums; }
+  .secoes a:hover { background:var(--card-2); color:var(--texto); }
+  .secoes a.ativo { background:var(--card-3); color:var(--texto); }
+  .secoes a.ativo b { color:var(--verde); }
+
+  /* ---------- Seções e cartões ---------- */
+  main { padding-bottom:24px; }
+  .secao { padding-top:40px; }
+  .secao-cab { display:flex; align-items:baseline; gap:14px; margin-bottom:16px; }
+  .secao-num { flex:0 0 auto; font-size:12px; font-weight:700; letter-spacing:.12em; color:var(--verde); font-variant-numeric:tabular-nums; }
+  .secao-cab h2 { margin:0; font-size:20px; line-height:1.25; font-weight:650; letter-spacing:-.015em; }
+  .secao-cab p { margin:4px 0 0; font-size:13px; color:var(--texto-2); }
+  .grade { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:stretch; }
+  .card { display:flex; flex-direction:column; min-width:0; background:var(--card); border:1px solid var(--borda); border-radius:var(--raio); padding:20px 22px 22px; box-shadow:var(--sombra); }
+  .card.largo { grid-column:1 / -1; }
+  .card-cab { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 4px; font-size:15.5px; line-height:1.35; font-weight:600; letter-spacing:-.01em; }
+  .card .sub { margin:0; font-size:12.5px; line-height:1.55; color:var(--texto-2); }
   .card .leia { margin-top:auto; }
-  .card.wide { grid-column:1 / -1; }
-  .card h2 { font-size:16px; font-weight:600; margin:0 0 5px; }
-  .card .sub { font-size:12.5px; color:var(--mut); margin:0 0 12px; line-height:1.5; }
-  #box { display:block; width:100%; height:auto; }
-  .ctrl { font-size:12.5px; color:var(--mut); margin-bottom:10px; }
-  .ctrl select { font:inherit; padding:5px 8px; background:var(--card); color:var(--ink); border:1px solid #b9c5be; border-radius:5px; }
-  .ctrl select:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
-  .chart-box { position:relative; width:100%; height:400px; }
+  .ctrls { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0 0 12px; }
+  .ctrl-rot { font-size:12px; color:var(--texto-3); }
+  .seg { display:inline-flex; padding:3px; gap:2px; border-radius:10px; background:var(--card-2); border:1px solid var(--borda); }
+  .seg button { height:28px; padding:0 11px; border:0; border-radius:7px; background:transparent; color:var(--texto-2); font:500 12px var(--fonte); cursor:pointer; white-space:nowrap; transition:background .15s, color .15s; }
+  .seg button:hover { color:var(--texto); }
+  .seg button[aria-pressed="true"] { background:var(--card-3); color:var(--texto); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  [data-tema="claro"] .seg button[aria-pressed="true"] { background:#fff; box-shadow:0 1px 2px rgba(20,45,32,.12), 0 0 0 1px var(--borda); }
+  .seg.vis { flex:0 0 auto; }
+  .chart-box { position:relative; width:100%; height:380px; }
   .tall { height:640px; }
-  .leia { margin-top:12px; font-size:12.5px; line-height:1.6; background:var(--soft); border-radius:5px; padding:12px 14px; }
-  .leia b { color:var(--leaf); font-weight:600; }
-  .leia p { margin:0 0 6px; }
+  .duplo { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:24px; }
+  .mini-tit { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--texto-3); }
+  .tabela-vis { max-height:640px; overflow:auto; border:1px solid var(--borda); border-radius:10px; }
+  .tabela-vis[hidden] { display:none; }
+  #box { display:block; width:100%; height:auto; }
+
+  /* ---------- Leitura guiada ---------- */
+  .leia { margin-top:16px; padding:14px 16px; border-radius:10px; background:var(--card-2); border:1px solid var(--borda); font-size:12.5px; line-height:1.65; color:var(--texto-2); }
+  .leia b { color:var(--verde); font-weight:600; }
+  .leia p { margin:0 0 7px; }
   .leia p:last-child { margin:0; }
+
+  /* ---------- Tabelas ---------- */
   table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
-  th, td { text-align:right; padding:7px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th { font-weight:600; color:var(--mut); }
+  th, td { text-align:right; padding:8px 12px; border-bottom:1px solid var(--borda); white-space:nowrap; }
+  th { position:sticky; top:0; z-index:1; background:var(--card); font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--texto-3); }
   th:first-child, td:first-child { text-align:left; }
+  td:first-child { color:var(--texto); font-weight:500; }
+  td { color:var(--texto-2); }
+  tbody tr:hover td { background:var(--card-2); }
+  tbody tr:last-child td { border-bottom:0; }
   .scroll { overflow-x:auto; }
-  .stat { font-size:13px; line-height:1.6; }
-  .stat h3 { font-size:14px; font-weight:600; margin:16px 0 3px; }
+  .tabela-borda { border:1px solid var(--borda); border-radius:10px; }
+
+  /* ---------- Estatística inferencial ---------- */
+  .stat { font-size:13px; line-height:1.65; color:var(--texto-2); columns:2 460px; column-gap:40px; }
+  .stat > * { break-inside:avoid; }
+  .stat h3 { margin:20px 0 6px; font-size:14px; font-weight:600; color:var(--texto); break-after:avoid; }
   .stat h3:first-child { margin-top:0; }
-  .stat .num { font-family:Consolas, monospace; font-size:12.5px; }
-  .stat b { color:var(--acc); font-weight:600; }
-  .warn { font-size:12.5px; color:var(--mut); line-height:1.6; }
-  svg text { fill:var(--ink); font-size:11px; }
-  @media (max-width: 480px) { header { padding:16px 16px 12px; } h1 { font-size:18px; } .kpis { padding:4px 16px 16px; grid-template-columns:1fr 1fr; } .kpi .v { font-size:20px; } main { padding:16px; } .card { padding:14px; } .chart-box { height:300px; } .tall { height:520px; } }
-  @media print { header, .kpis, .kpi { background:#fff; color:#000; } .kpi .v, .kpi .l, header p { color:#000; } .back { display:none; } }
+  .stat p { margin:0 0 8px; }
+  .stat ul { margin:0 0 8px; padding-left:18px; }
+  .stat li { margin-bottom:3px; }
+  .stat .num { font-family:ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size:12px; color:var(--texto); background:var(--card-2); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; }
+  .stat b { color:var(--verde); font-weight:600; }
+
+  /* ---------- Boxplot (SVG) ---------- */
+  #box text { fill:var(--texto-2); font-size:11px; font-family:var(--fonte); }
+  #box .bx-uf { fill:var(--texto); font-size:12px; font-weight:500; }
+  #box.estreito .bx-uf { font-size:11.5px; }
+  #box .bx-grade { stroke:var(--grade); }
+  #box .bx-alvo { fill:transparent; }
+  #box .bx-linha:hover .bx-alvo { fill:var(--card-2); }
+  #box .bx-bigode { stroke:var(--texto-3); }
+  #box .bx-caixa { fill:color-mix(in srgb, var(--verde-forte) 22%, transparent); stroke:var(--verde-forte); }
+  #box .bx-med { stroke:var(--verde); stroke-width:2.5; }
+  #box .bx-n { fill:var(--texto-3); }
+
+  /* ---------- Rodapé: notas e créditos ---------- */
+  .rodape { margin-top:48px; border-top:1px solid var(--borda); background:var(--topo); }
+  .rodape .envolve { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:40px; padding-top:32px; padding-bottom:40px; }
+  .rodape h2 { margin:0 0 12px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--texto-3); }
+  .rodape ol { margin:0; padding-left:20px; font-size:12.5px; line-height:1.65; color:var(--texto-2); }
+  .rodape li { margin-bottom:6px; padding-left:4px; }
+  .rodape li::marker { color:var(--texto-3); font-variant-numeric:tabular-nums; }
+  .creditos { font-size:12.5px; line-height:1.8; color:var(--texto-2); }
+  .creditos b { color:var(--texto); font-weight:600; }
+  .creditos .nevidh { display:flex; align-items:center; gap:10px; margin-top:16px; font-size:12px; color:var(--texto-3); }
+
+  /* ---------- Telas menores ---------- */
+  @media (max-width:1100px) { .kpis { grid-template-columns:repeat(3, minmax(0, 1fr)); } .kpi.destaque { grid-column:1 / -1; } }
+  @media (max-width:900px) {
+    .grade { grid-template-columns:minmax(0, 1fr); }
+    .duplo { grid-template-columns:minmax(0, 1fr); }
+    .rodape .envolve { grid-template-columns:minmax(0, 1fr); gap:28px; }
+    .stat { columns:1; }
+  }
+  @media (max-width:640px) {
+    .envolve { padding:0 16px; }
+    .topo .envolve { padding-top:18px; padding-bottom:18px; }
+    .topo-linha { flex-direction:column; gap:14px; }
+    .topo-texto { flex:0 0 auto; }
+    .acoes { order:-1; align-self:stretch; justify-content:space-between; }
+    h1 { font-size:22px; }
+    .kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:18px; }
+    .kpi { padding:12px 14px; } .kpi .v { font-size:20px; } .kpi.destaque .v { font-size:26px; }
+    .secao { padding-top:28px; }
+    .card { padding:16px; }
+    .card-cab { flex-direction:column; gap:10px; }
+    .chart-box { height:300px; } .tall { height:560px; }
+    .seg button { padding:0 9px; }
+    .ctrls .seg { display:flex; width:100%; }
+    .ctrls .seg button { flex:1 1 auto; min-width:0; padding:4px 6px; height:auto; min-height:30px; white-space:normal; line-height:1.2; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+  @media print {
+    .secoes, .acoes, .seg, .formulas { display:none !important; }
+    body, .topo, .rodape { background:#fff !important; }
+    .card { box-shadow:none; break-inside:avoid; }
+    .secao { padding-top:16px; }
+  }
 </style>
 <script>
     // Tema claro/escuro: a escolha fica no navegador e vale para o Atlas e o dashboard. O padrão é o escuro.
@@ -103,164 +224,365 @@
 <symbol id="molCBG" viewBox="-99.0 33.6 198.0 97.1"><path d="M-3.5 46.7L-8.0 54.4M-3.5 90.0L-8.0 82.2M-56.0 54.4L-48.0 68.3M-56.0 54.4L-72.0 54.4M-48.0 68.3L-32.0 68.3M-72.0 54.4L-80.0 40.6M-32.0 68.3L-24.0 54.4M-28.1 68.0L-22.3 58.0M-32.0 68.3L-24.0 82.2M-80.0 40.6L-96.0 40.6M0.0 68.3L16.0 68.3M0.0 68.3L-8.0 54.4M-3.9 68.0L-9.7 58.0M0.0 68.3L-8.0 82.2M16.0 68.3L24.0 82.2M-24.0 54.4L-8.0 54.4M-24.0 82.2L-8.0 82.2M-21.8 79.0L-10.2 79.0M40.0 82.2L48.0 96.0M40.0 82.2L24.0 82.2M37.8 79.0L26.2 79.0M40.0 82.2L48.0 68.3M48.0 96.0L64.0 96.0M64.0 96.0L72.0 109.9M72.0 109.9L88.0 109.9M74.2 106.7L85.8 106.7M88.0 109.9L96.0 123.7M88.0 109.9L96.0 96.0"/><g fill="var(--mol-letra)" stroke="none" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600"><text x="-4.6" y="44.8" text-anchor="start">OH</text><text x="-4.6" y="100.2" text-anchor="start">OH</text></g></symbol>
 <symbol id="molCBN" viewBox="29.0 -46.5 147.8 93.0"><path d="M150.0 30.1L157.8 25.6M137.8 30.1L130.1 25.6M115.9 -7.9L115.7 1.1M157.8 25.6L157.8 9.6M157.8 25.6L165.8 39.5M157.8 25.6L173.8 25.6M157.8 9.6L143.9 1.6M157.5 5.8L147.4 -0.0M157.8 9.6L172.3 1.5M143.9 1.6L130.1 9.6M143.9 1.6L143.6 -15.0M130.1 9.6L130.1 25.6M130.1 9.6L115.7 1.1M126.5 11.2L116.0 4.9M130.1 25.6L115.7 34.2M126.5 24.0L116.0 30.3M101.3 26.0L87.4 34.0M101.3 26.0L115.7 34.2M101.3 26.0L101.3 9.3M104.5 23.8L104.5 11.5M87.4 34.0L73.5 26.1M172.3 1.5L172.5 -15.1M169.1 -0.7L169.2 -13.0M115.7 1.1L101.3 9.3M143.6 -15.0L158.0 -23.5M147.2 -13.4L157.7 -19.6M73.5 26.1L59.7 34.1M158.0 -23.5L172.5 -15.1M158.0 -23.5L158.0 -39.5M59.7 34.1L45.8 26.2M45.8 26.2L32.0 34.2"/><g fill="var(--mol-letra)" stroke="none" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600"><text x="143.9" y="37.8" text-anchor="middle">O</text><text x="111.3" y="-10.7" text-anchor="start">OH</text></g></symbol>
 </defs></svg>
-<header>
-  <div class="topbar">
-    <div>
-      <h1><svg class="folha" viewBox="-50 -57 100 78" aria-hidden="true"><defs><linearGradient id="dfGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7fd48f"/><stop offset="60%" stop-color="#3f9a58"/><stop offset="100%" stop-color="#23693a"/></linearGradient><path id="dfBlade" d="M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z"/></defs><line x1="0" y1="0" x2="1" y2="18" stroke="#4f9d5f" stroke-width="2.4" stroke-linecap="round"/><g fill="url(#dfGrad)" stroke="#0c2415" stroke-width="0.9"><use href="#dfBlade" transform="rotate(-112) scale(0.34)"/><use href="#dfBlade" transform="rotate(112) scale(0.34)"/><use href="#dfBlade" transform="rotate(-74) scale(0.64)"/><use href="#dfBlade" transform="rotate(74) scale(0.64)"/><use href="#dfBlade" transform="rotate(-36) scale(0.88)"/><use href="#dfBlade" transform="rotate(36) scale(0.88)"/><use href="#dfBlade" transform="rotate(0) scale(1)"/></g></svg>Dashboard: erradicação de plantios ilícitos de cannabis</h1>
-      <p>Ocorrências noticiadas compiladas pelo Observatório dos Plantios Ilícitos (NEVIDH/UFJF). População: IBGE, Censo Demográfico 2022. Quantidades são pés erradicados estimados, não produção.</p>
+<header class="topo">
+  <div class="envolve">
+    <div class="topo-linha">
+      <div class="topo-texto">
+        <div class="sobre"><svg class="folha" viewBox="-50 -57 100 78" aria-hidden="true"><defs><linearGradient id="dfGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7fd48f"/><stop offset="60%" stop-color="#3f9a58"/><stop offset="100%" stop-color="#23693a"/></linearGradient><path id="dfBlade" d="M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z"/></defs><line x1="0" y1="0" x2="1" y2="18" stroke="#4f9d5f" stroke-width="2.4" stroke-linecap="round"/><g fill="url(#dfGrad)" stroke="#0c2415" stroke-width="0.9"><use href="#dfBlade" transform="rotate(-112) scale(0.34)"/><use href="#dfBlade" transform="rotate(112) scale(0.34)"/><use href="#dfBlade" transform="rotate(-74) scale(0.64)"/><use href="#dfBlade" transform="rotate(74) scale(0.64)"/><use href="#dfBlade" transform="rotate(-36) scale(0.88)"/><use href="#dfBlade" transform="rotate(36) scale(0.88)"/><use href="#dfBlade" transform="rotate(0) scale(1)"/></g></svg><span>Dashboard estatístico · Observatório dos Plantios Ilícitos · NEVIDH/UFJF</span></div>
+        <h1>Erradicação de plantios ilícitos de cannabis no Brasil</h1>
+        <p>Ocorrências noticiadas compiladas pelo Observatório dos Plantios Ilícitos (NEVIDH/UFJF). População: IBGE, Censo Demográfico 2022. Quantidades são pés erradicados estimados, não produção.</p>
+        <div class="selos"><span class="selo selo-data" id="seloData">Dados atualizados</span><span class="selo">Base: notícias de operações, não levantamento oficial</span></div>
+      </div>
+      <div class="formulas" aria-hidden="true"><span><svg><use href="#molTHC"/></svg>THC</span><span><svg><use href="#molCBD"/></svg>CBD</span><span><svg><use href="#molCBG"/></svg>CBG</span><span><svg><use href="#molCBN"/></svg>CBN</span></div>
+      <div class="acoes">
+        <button class="botao botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
+        <a class="botao botao-atlas" href="index.html">← Voltar ao Atlas</a>
+      </div>
     </div>
-    <div class="formulas" aria-hidden="true"><span><svg><use href="#molTHC"/></svg>THC</span><span><svg><use href="#molCBD"/></svg>CBD</span><span><svg><use href="#molCBG"/></svg>CBG</span><span><svg><use href="#molCBN"/></svg>CBN</span></div>
-    <div class="acoes">
-      <button class="botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
-      <a class="back" href="index.html">← Voltar ao Atlas</a>
-    </div>
+    <div class="kpis" id="kpis"></div>
   </div>
 </header>
-<div class="kpis" id="kpis"></div>
-<main>
 
-<section class="card wide">
-  <h2>Série histórica de pés erradicados por região</h2>
-  <p class="sub">Soma anual por região. <span class="parcial-txt">2026 é parcial.</span></p>
-  <div class="ctrl">Escala do eixo Y:
-    <select id="escala"><option value="linear">linear</option><option value="logarithmic">logarítmica</option></select>
+<nav class="secoes" aria-label="Seções do dashboard">
+  <div class="envolve">
+    <a href="#s-series"><b>01</b>Séries temporais</a>
+    <a href="#s-ufs"><b>02</b>Unidades da Federação</a>
+    <a href="#s-modalidade"><b>03</b>Modalidade de cultivo</a>
+    <a href="#s-intensidade"><b>04</b>Intensidade e distribuição</a>
+    <a href="#s-tendencia"><b>05</b>Tendência e população</a>
+    <a href="#s-inferencia"><b>06</b>Estatística inferencial</a>
+    <a href="#s-tabela"><b>07</b>Descritiva por UF</a>
+    <a href="#notas"><b>·</b>Ressalvas e créditos</a>
   </div>
-  <div class="chart-box"><canvas id="linhas"></canvas></div>
-  <div class="leia" id="leia-linhas"></div>
-</section>
+</nav>
 
-<section class="card wide">
-  <h2>Série anual: ocorrências por origem do registro e mediana de pés</h2>
-  <p class="sub">Barras = número de ocorrências no ano, separadas pela origem do registro. Linha = mediana de pés por ocorrência (eixo da direita, escala logarítmica). <span class="parcial-txt">2026 é parcial.</span></p>
-  <div class="chart-box"><canvas id="anual"></canvas></div>
-  <div class="scroll" style="margin-top:10px"><table id="tab-anual"></table></div>
-  <div class="leia" id="leia-anual"></div>
-</section>
+<main class="envolve">
 
-<section class="card">
-  <h2>Pés por UF: total e mediana por ocorrência</h2>
-  <p class="sub">Escala logarítmica (cada marca é 10 vezes a anterior). O total mostra o volume; a mediana mostra o tamanho típico de uma ocorrência, sem o peso das operações excepcionais.</p>
-  <div class="chart-box tall"><canvas id="totmed"></canvas></div>
-  <div class="leia" id="leia-totmed"></div>
-</section>
+<section class="secao" id="s-series">
+  <header class="secao-cab"><span class="secao-num">01</span><div><h2>Séries temporais</h2><p>Como a erradicação noticiada evolui ao longo dos anos, por região e por origem do registro.</p></div></header>
+  <div class="grade">
+    <article class="card largo">
+      <div class="card-cab">
+        <div><h3>Série histórica de pés erradicados por região</h3><p class="sub">Soma anual por região. <span class="parcial-txt">2026 é parcial.</span></p></div>
+        <div class="seg vis" data-grafico="linhas" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="ctrls"><span class="ctrl-rot">Escala do eixo Y</span>
+        <div class="seg" data-estado="escala" data-grafico="linhas" role="group" aria-label="Escala do eixo Y"><button type="button" data-v="linear" aria-pressed="true">Linear</button><button type="button" data-v="logarithmic" aria-pressed="false">Logarítmica</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box"><canvas id="linhas" role="img" aria-label="Linhas: pés erradicados por ano, uma linha por região"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-linhas"></div>
+    </article>
 
-<section class="card">
-  <h2>Porte das ocorrências por UF</h2>
-  <p class="sub">Cada ocorrência classificada pela ordem de grandeza: pequeno (menos de 1 mil pés), médio (1 mil a 9.999) e grande (10 mil ou mais). Separa os plantios rurais de larga escala dos cultivos pequenos.</p>
-  <div class="chart-box tall"><canvas id="porte"></canvas></div>
-  <div class="leia" id="leia-porte"></div>
-</section>
-
-<section class="card wide">
-  <h2>Modalidade de cultivo</h2>
-  <p class="sub" id="sub-mod"></p>
-  <div class="scroll"><table id="tab-mod"></table></div>
-  <div class="leia" id="leia-mod"></div>
-</section>
-
-<section class="card">
-  <h2>Modalidade de cultivo por ano</h2>
-  <p class="sub">Número de ocorrências. <span class="parcial-txt">2026 é parcial.</span></p>
-  <div class="ctrl">Registros:
-    <select id="mod-origem"><option value="todos">todos</option><option value="base">só a base do Observatório</option><option value="compl">só a busca complementar</option></select>
+    <article class="card largo">
+      <div class="card-cab">
+        <div><h3>Série anual: ocorrências por origem do registro e mediana de pés</h3><p class="sub">Barras = número de ocorrências no ano, separadas pela origem do registro. Linha = mediana de pés por ocorrência, em escala logarítmica. <span class="parcial-txt">2026 é parcial.</span></p></div>
+        <div class="seg vis" data-grafico="anual" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="area-grafico duplo">
+        <div><h4 class="mini-tit">Ocorrências por ano</h4><div class="chart-box"><canvas id="anual" role="img" aria-label="Barras empilhadas: ocorrências por ano e origem do registro"></canvas></div></div>
+        <div><h4 class="mini-tit">Mediana de pés por ocorrência</h4><div class="chart-box"><canvas id="anual-med" role="img" aria-label="Linha: mediana de pés por ocorrência, por ano, em escala logarítmica"></canvas></div></div>
+      </div>
+      <div class="tabela-vis" data-fixa="1" hidden><table id="tab-anual"></table></div>
+      <div class="leia" id="leia-anual"></div>
+    </article>
   </div>
-  <div class="chart-box"><canvas id="mod-ano"></canvas></div>
-  <div class="leia" id="leia-mod-ano"></div>
 </section>
 
-<section class="card">
-  <h2>Modalidade de cultivo por região e por porte</h2>
-  <p class="sub">Número de ocorrências. Porte: pequeno (menos de 1 mil pés), médio (1 mil a 9.999) e grande (10 mil ou mais).</p>
-  <div class="ctrl">Comparar por:
-    <select id="mod-eixo"><option value="regiao">região</option><option value="porte">porte</option></select>
+<section class="secao" id="s-ufs">
+  <header class="secao-cab"><span class="secao-num">02</span><div><h2>Unidades da Federação</h2><p>Volume, tamanho típico e porte das ocorrências em cada UF.</p></div></header>
+  <div class="grade">
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Pés por UF: total e mediana por ocorrência</h3><p class="sub">Escala logarítmica (cada marca é 10 vezes a anterior). O total mostra o volume; a mediana mostra o tamanho típico de uma ocorrência, sem o peso das operações excepcionais.</p></div>
+        <div class="seg vis" data-grafico="totmed" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box tall"><canvas id="totmed" role="img" aria-label="Barras horizontais: total e mediana de pés por UF"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-totmed"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Porte das ocorrências por UF</h3><p class="sub">Cada ocorrência classificada pela ordem de grandeza: pequeno (menos de 1 mil pés), médio (1 mil a 9.999) e grande (10 mil ou mais). Separa os plantios rurais de larga escala dos cultivos pequenos.</p></div>
+        <div class="seg vis" data-grafico="porte" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box tall"><canvas id="porte" role="img" aria-label="Barras empilhadas: ocorrências por porte em cada UF"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-porte"></div>
+    </article>
   </div>
-  <div class="chart-box"><canvas id="mod-reg"></canvas></div>
-  <div class="leia" id="leia-mod-reg"></div>
 </section>
 
-<section class="card">
-  <h2>Intensidade por UF (barras)</h2>
-  <p class="sub">Pés erradicados por 100 mil habitantes (IBGE, Censo 2022). UFs sem ocorrências aparecem com zero.</p>
-  <div class="ctrl">Métrica:
-    <select id="metrica"><option value="pes">pés por 100 mil hab.</option><option value="ocor">ocorrências por 100 mil hab.</option></select>
+<section class="secao" id="s-modalidade">
+  <header class="secao-cab"><span class="secao-num">03</span><div><h2>Modalidade de cultivo</h2><p>Externo, indoor ou estufa e misto: quantas ocorrências e quantos pés cada modalidade reúne.</p></div></header>
+  <div class="grade">
+    <article class="card largo">
+      <div class="card-cab"><div><h3>Modalidade de cultivo</h3><p class="sub" id="sub-mod"></p></div></div>
+      <div class="scroll tabela-borda"><table id="tab-mod"></table></div>
+      <div class="leia" id="leia-mod"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Modalidade de cultivo por ano</h3><p class="sub">Número de ocorrências. <span class="parcial-txt">2026 é parcial.</span></p></div>
+        <div class="seg vis" data-grafico="mod-ano" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="ctrls"><span class="ctrl-rot">Registros</span>
+        <div class="seg" data-estado="modOrigem" data-grafico="mod-ano" role="group" aria-label="Registros"><button type="button" data-v="todos" aria-pressed="true">Todos</button><button type="button" data-v="base" aria-pressed="false">Base do Observatório</button><button type="button" data-v="compl" aria-pressed="false">Busca complementar</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box"><canvas id="mod-ano" role="img" aria-label="Barras empilhadas: ocorrências por ano e modalidade de cultivo"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-mod-ano"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Modalidade de cultivo por região e por porte</h3><p class="sub">Número de ocorrências. Porte: pequeno (menos de 1 mil pés), médio (1 mil a 9.999) e grande (10 mil ou mais).</p></div>
+        <div class="seg vis" data-grafico="mod-reg" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="ctrls"><span class="ctrl-rot">Comparar por</span>
+        <div class="seg" data-estado="modEixo" data-grafico="mod-reg" role="group" aria-label="Comparar por"><button type="button" data-v="regiao" aria-pressed="true">Região</button><button type="button" data-v="porte" aria-pressed="false">Porte</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box"><canvas id="mod-reg" role="img" aria-label="Barras empilhadas: ocorrências por modalidade, por região ou por porte"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-mod-reg"></div>
+    </article>
   </div>
-  <div class="chart-box tall"><canvas id="barras"></canvas></div>
-  <div class="leia" id="leia-barras"></div>
 </section>
 
-<section class="card">
-  <h2>Distribuição por UF (boxplot de pés por ocorrência)</h2>
-  <p class="sub">Escala logarítmica. Caixa = Q1 a Q3, linha = mediana, bigodes = mínimo e máximo. Só UFs com pelo menos 3 ocorrências.</p>
-  <svg id="box"></svg>
-  <div class="leia" id="leia-box"></div>
-</section>
+<section class="secao" id="s-intensidade">
+  <header class="secao-cab"><span class="secao-num">04</span><div><h2>Intensidade e distribuição</h2><p>Pés por habitante e a dispersão das ocorrências dentro de cada UF.</p></div></header>
+  <div class="grade">
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Intensidade por UF (barras)</h3><p class="sub">Pés erradicados por 100 mil habitantes (IBGE, Censo 2022). UFs sem ocorrências aparecem com zero.</p></div>
+        <div class="seg vis" data-grafico="barras" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="ctrls"><span class="ctrl-rot">Métrica</span>
+        <div class="seg" data-estado="metrica" data-grafico="barras" role="group" aria-label="Métrica"><button type="button" data-v="pes" aria-pressed="true">Pés por 100 mil hab.</button><button type="button" data-v="ocor" aria-pressed="false">Ocorrências por 100 mil hab.</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box tall"><canvas id="barras" role="img" aria-label="Barras horizontais: intensidade por 100 mil habitantes em cada UF"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-barras"></div>
+    </article>
 
-<section class="card">
-  <h2>Tendência: log10(pés) por ano, com regressão linear</h2>
-  <p class="sub">Cada ponto é uma ocorrência (com leve dispersão horizontal para visualização). Linha tracejada = regressão sobre todas as ocorrências de 2017 a 2026.</p>
-  <div class="chart-box"><canvas id="dispersao"></canvas></div>
-  <div class="leia" id="leia-disp"></div>
-</section>
-
-<section class="card">
-  <h2>População x pés erradicados (log-log, por UF)</h2>
-  <p class="sub">Cada ponto é uma UF com ocorrências. Linha tracejada = regressão linear em escala log-log.</p>
-  <div class="chart-box"><canvas id="popx"></canvas></div>
-  <div class="leia" id="leia-pop"></div>
-</section>
-
-<section class="card wide">
-  <h2>Estatística inferencial</h2>
-  <p class="sub">Testes exploratórios. Os dados vêm de notícias (não de amostra probabilística) e várias UFs têm n pequeno. Um p &lt; 0,05 indica associação distinguível do acaso, não causa.</p>
-  <div id="inf" class="stat"></div>
-</section>
-
-<section class="card wide">
-  <h2>Estatística descritiva por UF</h2>
-  <p class="sub">Pés por ocorrência. CV = desvio padrão dividido pela média.</p>
-  <div class="scroll"><table id="tab"></table></div>
-  <div class="leia" id="leia-tab"></div>
-</section>
-
-<section class="card wide">
-  <h2>Créditos</h2>
-  <p class="sub" style="margin:0; font-size:12px; line-height:1.7;">
-    <b>Coordenação:</b> Prof. Dr. Paulo Fraga<br>
-    <b>Análise estatística e desenvolvimento:</b> Prof. Me. Alessandro Carneiro<br>
-    <b>Dados:</b> Prof. Me. Alessandro Carneiro e Maria Alice Vallo<br>
-    <b>Parceiro:</b> Canabis Monitor<br>
-    <b>População:</b> IBGE, Censo Demográfico 2022<br>
-    NEVIDH - UFJF 2026
-  </p>
-</section>
-
-<section class="card wide">
-  <div class="warn" id="ressalvas">
-    <b>Ressalvas:</b> (1) Fonte: notícias de operações, não levantamento oficial; a cobertura da imprensa varia por região e por ano.
-    (2) As bases de origem diferem: o Nordeste vem sobretudo de uma base de operações federais e estaduais; Sudeste e Sul vêm de uma busca complementar com plantios menores em estufa.
-    (3) Quantidades são pés erradicados, não produção. "Cerca de" foi usado como ponto e "mais de" como piso.
-    (4) Uma única operação pode dominar a soma de uma UF.
-    (5) População residente por UF: IBGE, Censo Demográfico 2022.
-    (6) A modalidade de cultivo vem da leitura da matéria; quando a fonte não descreve o ambiente, a classificação é inferida ou fica como não informada.
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>Distribuição por UF (boxplot de pés por ocorrência)</h3><p class="sub">Escala logarítmica. Caixa = Q1 a Q3, linha = mediana, bigodes = mínimo e máximo. Só UFs com pelo menos 3 ocorrências.</p></div>
+        <div class="seg vis" data-grafico="box" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="area-grafico"><svg id="box" role="img" aria-label="Boxplot de pés por ocorrência em cada UF, em escala logarítmica"></svg></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-box"></div>
+    </article>
   </div>
+</section>
+
+<section class="secao" id="s-tendencia">
+  <header class="secao-cab"><span class="secao-num">05</span><div><h2>Tendência e população</h2><p>Regressões: o tamanho das ocorrências ao longo do tempo e a relação entre população e pés erradicados.</p></div></header>
+  <div class="grade">
+    <article class="card">
+      <div class="card-cab"><div><h3>Tendência: log10(pés) por ano, com regressão linear</h3><p class="sub">Cada ponto é uma ocorrência (com leve dispersão horizontal para visualização). Linha tracejada = regressão sobre todas as ocorrências de 2017 a 2026.</p></div></div>
+      <div class="chart-box"><canvas id="dispersao" role="img" aria-label="Dispersão: log10 dos pés por ano, com reta de regressão"></canvas></div>
+      <div class="leia" id="leia-disp"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-cab">
+        <div><h3>População x pés erradicados (log-log, por UF)</h3><p class="sub">Cada ponto é uma UF com ocorrências. Linha tracejada = regressão linear em escala log-log.</p></div>
+        <div class="seg vis" data-grafico="popx" role="group" aria-label="Visualização"><button type="button" data-v="grafico" aria-pressed="true">Gráfico</button><button type="button" data-v="tabela" aria-pressed="false">Tabela</button></div>
+      </div>
+      <div class="area-grafico"><div class="chart-box"><canvas id="popx" role="img" aria-label="Dispersão: população e pés erradicados por UF, em escala log-log"></canvas></div></div>
+      <div class="tabela-vis" hidden></div>
+      <div class="leia" id="leia-pop"></div>
+    </article>
+  </div>
+</section>
+
+<section class="secao" id="s-inferencia">
+  <header class="secao-cab"><span class="secao-num">06</span><div><h2>Estatística inferencial</h2><p>Testes exploratórios. Os dados vêm de notícias (não de amostra probabilística) e várias UFs têm n pequeno. Um p &lt; 0,05 indica associação distinguível do acaso, não causa.</p></div></header>
+  <article class="card"><div id="inf" class="stat"></div></article>
+</section>
+
+<section class="secao" id="s-tabela">
+  <header class="secao-cab"><span class="secao-num">07</span><div><h2>Estatística descritiva por UF</h2><p>Pés por ocorrência. CV = desvio padrão dividido pela média.</p></div></header>
+  <article class="card">
+    <div class="scroll tabela-borda"><table id="tab"></table></div>
+    <div class="leia" id="leia-tab"></div>
+  </article>
 </section>
 
 </main>
 
+<footer class="rodape" id="notas">
+  <div class="envolve">
+    <section>
+      <h2>Ressalvas</h2>
+      <ol id="ressalvas">
+        <li>Fonte: notícias de operações, não levantamento oficial; a cobertura da imprensa varia por região e por ano.</li>
+        <li>As bases de origem diferem: o Nordeste vem sobretudo de uma base de operações federais e estaduais; Sudeste e Sul vêm de uma busca complementar com plantios menores em estufa.</li>
+        <li>Quantidades são pés erradicados, não produção. "Cerca de" foi usado como ponto e "mais de" como piso.</li>
+        <li>Uma única operação pode dominar a soma de uma UF.</li>
+        <li>População residente por UF: IBGE, Censo Demográfico 2022.</li>
+        <li>A modalidade de cultivo vem da leitura da matéria; quando a fonte não descreve o ambiente, a classificação é inferida ou fica como não informada.</li>
+      </ol>
+    </section>
+    <section class="creditos">
+      <h2>Créditos</h2>
+      <b>Coordenação:</b> Prof. Dr. Paulo Fraga<br>
+      <b>Análise estatística e desenvolvimento:</b> Prof. Me. Alessandro Carneiro<br>
+      <b>Dados:</b> Prof. Me. Alessandro Carneiro e Maria Alice Vallo<br>
+      <b>Parceiro:</b> Canabis Monitor<br>
+      <b>População:</b> IBGE, Censo Demográfico 2022<br>
+      NEVIDH - UFJF 2026
+    </section>
+  </div>
+</footer>
+
 <script>
-const D = {"desc_uf": [{"chave": "Pernambuco", "n": 36, "soma": 3332085.0, "media": 92557.91666666667, "dp": 148124.24155116253, "mediana": 16200.0, "q1": 5002.0, "q3": 148000.0, "min": 155.0, "max": 612000.0, "pop": 9058931, "pes_100k": 36782.320121435965, "ocor_100k": 0.397397882818624}, {"chave": "Bahia", "n": 29, "soma": 2191653.0, "media": 75574.24137931035, "dp": 91893.0979312589, "mediana": 25280.0, "q1": 5550.0, "q3": 160000.0, "min": 1250.0, "max": 300000.0, "pop": 14141626, "pes_100k": 15497.88546239308, "ocor_100k": 0.20506835635449558}, {"chave": "Maranhão", "n": 20, "soma": 846040.0, "media": 42302.0, "dp": 67212.60866988073, "mediana": 19425.0, "q1": 1500.0, "q3": 52000.0, "min": 50.0, "max": 300000.0, "pop": 6775805, "pes_100k": 12486.191677594028, "ocor_100k": 0.29516788042158826}, {"chave": "Minas Gerais", "n": 14, "soma": 491774.0, "media": 35126.71428571428, "dp": 94538.03806562047, "mediana": 2625.0, "q1": 100.0, "q3": 30000.0, "min": 5.0, "max": 360000.0, "pop": 20539989, "pes_100k": 2394.2271828870016, "ocor_100k": 0.06815972491513993}, {"chave": "Pará", "n": 15, "soma": 444927.0, "media": 29661.8, "dp": 42279.56994003471, "mediana": 10000.0, "q1": 3000.0, "q3": 30000.0, "min": 400.0, "max": 130000.0, "pop": 8121025, "pes_100k": 5478.70496642973, "ocor_100k": 0.18470574835073159}, {"chave": "Paraíba", "n": 5, "soma": 339000.0, "media": 67800.0, "dp": 38238.72382807774, "mediana": 72000.0, "q1": 33500.0, "q3": 100000.0, "min": 7000.0, "max": 100000.0, "pop": 3974687, "pes_100k": 8528.973476402041, "ocor_100k": 0.12579606897348142}, {"chave": "Piauí", "n": 2, "soma": 245000.0, "media": 122500.0, "dp": 10606.601717798212, "mediana": 122500.0, "q1": 115000.0, "q3": 130000.0, "min": 115000.0, "max": 130000.0, "pop": 3272199, "pes_100k": 7487.319689297625, "ocor_100k": 0.06112097705549081}, {"chave": "Santa Catarina", "n": 4, "soma": 138324.0, "media": 34581.0, "dp": 68946.01942099341, "mediana": 137.5, "q1": 74.5, "q3": 69087.5, "min": 49.0, "max": 138000.0, "pop": 7610361, "pes_100k": 1817.5747510532021, "ocor_100k": 0.05255992455548429}, {"chave": "Ceará", "n": 8, "soma": 88403.0, "media": 11050.375, "dp": 20718.2656467841, "mediana": 415.0, "q1": 33.5, "q3": 13750.0, "min": 6.0, "max": 60000.0, "pop": 8794957, "pes_100k": 1005.1555681284171, "ocor_100k": 0.09096121788884243}, {"chave": "Rio Grande do Norte", "n": 1, "soma": 55000.0, "media": 55000.0, "dp": null, "mediana": 55000.0, "q1": 55000.0, "q3": 55000.0, "min": 55000.0, "max": 55000.0, "pop": 3302729, "pes_100k": 1665.289522694717, "ocor_100k": 0.03027799132172213}, {"chave": "Amazonas", "n": 7, "soma": 15856.0, "media": 2265.1428571428573, "dp": 2760.631596125026, "mediana": 2000.0, "q1": 51.0, "q3": 3000.0, "min": 5.0, "max": 8000.0, "pop": 3941613, "pes_100k": 402.2718617987103, "ocor_100k": 0.17759226996663546}, {"chave": "São Paulo", "n": 12, "soma": 8438.0, "media": 703.1666666666666, "dp": 1549.0422162997327, "mediana": 167.5, "q1": 75.5, "q3": 417.5, "min": 7.0, "max": 5500.0, "pop": 44411238, "pes_100k": 18.999695527514906, "ocor_100k": 0.027020187998362036}, {"chave": "Alagoas", "n": 1, "soma": 4238.0, "media": 4238.0, "dp": null, "mediana": 4238.0, "q1": 4238.0, "q3": 4238.0, "min": 4238.0, "max": 4238.0, "pop": 3127683, "pes_100k": 135.49966540726794, "ocor_100k": 0.031972549647774406}, {"chave": "Rio de Janeiro", "n": 6, "soma": 2382.0, "media": 397.0, "dp": 406.5557772311199, "mediana": 225.0, "q1": 128.0, "q3": 802.0, "min": 2.0, "max": 1000.0, "pop": 16055174, "pes_100k": 14.836338740396087, "ocor_100k": 0.03737113032845362}, {"chave": "Acre", "n": 1, "soma": 2000.0, "media": 2000.0, "dp": null, "mediana": 2000.0, "q1": 2000.0, "q3": 2000.0, "min": 2000.0, "max": 2000.0, "pop": 830018, "pes_100k": 240.95862981284742, "ocor_100k": 0.12047931490642372}, {"chave": "Paraná", "n": 5, "soma": 1434.0, "media": 286.8, "dp": 268.25584802572337, "mediana": 154.0, "q1": 100.0, "q3": 540.0, "min": 100.0, "max": 730.0, "pop": 11444380, "pes_100k": 12.530167645604216, "ocor_100k": 0.04368956640726714}, {"chave": "Mato Grosso do Sul", "n": 1, "soma": 100.0, "media": 100.0, "dp": null, "mediana": 100.0, "q1": 100.0, "q3": 100.0, "min": 100.0, "max": 100.0, "pop": 2756700, "pes_100k": 3.6275256647440783, "ocor_100k": 0.03627525664744078}, {"chave": "Rio Grande do Sul", "n": 1, "soma": 88.0, "media": 88.0, "dp": null, "mediana": 88.0, "q1": 88.0, "q3": 88.0, "min": 88.0, "max": 88.0, "pop": 10882965, "pes_100k": 0.8086031701838609, "ocor_100k": 0.009188672388452963}, {"chave": "Rondônia", "n": 1, "soma": 31.0, "media": 31.0, "dp": null, "mediana": 31.0, "q1": 31.0, "q3": 31.0, "min": 31.0, "max": 31.0, "pop": 1581196, "pes_100k": 1.9605412611719228, "ocor_100k": 0.06324326648941687}, {"chave": "Roraima", "n": 2, "soma": 22.0, "media": 11.0, "dp": 11.313708498984761, "mediana": 11.0, "q1": 3.0, "q3": 19.0, "min": 3.0, "max": 19.0, "pop": 636303, "pes_100k": 3.457472304861049, "ocor_100k": 0.31431566407827716}], "desc_regiao": [{"chave": "Nordeste", "n": 102, "soma": 7101419.0, "media": 69621.75490196078, "dp": 107703.49222781984, "mediana": 22000.0, "q1": 5210.0, "q3": 100000.0, "min": 6.0, "max": 612000.0}, {"chave": "Sudeste", "n": 32, "soma": 502594.0, "media": 15706.0625, "dp": 63652.65131793348, "mediana": 210.0, "q1": 94.5, "q3": 3118.5, "min": 2.0, "max": 360000.0}, {"chave": "Norte", "n": 26, "soma": 462836.0, "media": 17801.384615384617, "dp": 34681.24938704132, "mediana": 3000.0, "q1": 712.0, "q3": 15000.0, "min": 3.0, "max": 130000.0}, {"chave": "Sul", "n": 10, "soma": 139846.0, "media": 13984.6, "dp": 43575.04320696525, "mediana": 127.0, "q1": 100.0, "q3": 350.0, "min": 49.0, "max": 138000.0}, {"chave": "Centro-Oeste", "n": 1, "soma": 100.0, "media": 100.0, "dp": null, "mediana": 100.0, "q1": 100.0, "q3": 100.0, "min": 100.0, "max": 100.0}], "serie_regiao": [{"ano": 2011, "regiao": "Sudeste", "n": 1, "soma": 2.0, "media": 2.0, "dp": null}, {"ano": 2014, "regiao": "Norte", "n": 1, "soma": 31.0, "media": 31.0, "dp": null}, {"ano": 2017, "regiao": "Nordeste", "n": 2, "soma": 49000.0, "media": 24500.0, "dp": 33234.018715767736}, {"ano": 2018, "regiao": "Nordeste", "n": 1, "soma": 265000.0, "media": 265000.0, "dp": null}, {"ano": 2018, "regiao": "Norte", "n": 3, "soma": 10805.0, "media": 3601.6666666666665, "dp": 5555.358524283859}, {"ano": 2018, "regiao": "Sudeste", "n": 1, "soma": 7.0, "media": 7.0, "dp": null}, {"ano": 2019, "regiao": "Nordeste", "n": 1, "soma": 248000.0, "media": 248000.0, "dp": null}, {"ano": 2019, "regiao": "Norte", "n": 1, "soma": 3000.0, "media": 3000.0, "dp": null}, {"ano": 2019, "regiao": "Sudeste", "n": 1, "soma": 35.0, "media": 35.0, "dp": null}, {"ano": 2020, "regiao": "Nordeste", "n": 7, "soma": 264335.0, "media": 37762.142857142855, "dp": 59966.65732562992}, {"ano": 2020, "regiao": "Norte", "n": 3, "soma": 18019.0, "media": 6006.333333333333, "dp": 7930.076943720871}, {"ano": 2020, "regiao": "Sudeste", "n": 1, "soma": 250.0, "media": 250.0, "dp": null}, {"ano": 2021, "regiao": "Nordeste", "n": 8, "soma": 222660.0, "media": 27832.5, "dp": 34512.03837586448}, {"ano": 2021, "regiao": "Norte", "n": 4, "soma": 28054.0, "media": 7013.5, "dp": 12072.639603665802}, {"ano": 2021, "regiao": "Sudeste", "n": 1, "soma": 600.0, "media": 600.0, "dp": null}, {"ano": 2022, "regiao": "Nordeste", "n": 7, "soma": 472519.0, "media": 67502.71428571429, "dp": 104076.04203452122}, {"ano": 2022, "regiao": "Norte", "n": 2, "soma": 132000.0, "media": 66000.0, "dp": 90509.66799187809}, {"ano": 2022, "regiao": "Sudeste", "n": 2, "soma": 360200.0, "media": 180100.0, "dp": 254417.0198709198}, {"ano": 2022, "regiao": "Sul", "n": 2, "soma": 830.0, "media": 415.0, "dp": 445.47727214752496}, {"ano": 2023, "regiao": "Norte", "n": 1, "soma": 2000.0, "media": 2000.0, "dp": null}, {"ano": 2023, "regiao": "Sudeste", "n": 4, "soma": 2572.0, "media": 643.0, "dp": 560.2374496586247}, {"ano": 2023, "regiao": "Sul", "n": 1, "soma": 175.0, "media": 175.0, "dp": null}, {"ano": 2024, "regiao": "Nordeste", "n": 6, "soma": 569622.0, "media": 94937.0, "dp": 112847.13471772334}, {"ano": 2024, "regiao": "Sudeste", "n": 2, "soma": 214.0, "media": 107.0, "dp": 25.45584412271571}, {"ano": 2024, "regiao": "Sul", "n": 1, "soma": 100.0, "media": 100.0, "dp": null}, {"ano": 2025, "regiao": "Nordeste", "n": 25, "soma": 1337477.0, "media": 53499.08, "dp": 67911.13621056564}, {"ano": 2025, "regiao": "Norte", "n": 4, "soma": 133400.0, "media": 33350.0, "dp": 57851.159596560086}, {"ano": 2025, "regiao": "Sudeste", "n": 7, "soma": 7569.0, "media": 1081.2857142857142, "dp": 2184.0810206496244}, {"ano": 2025, "regiao": "Sul", "n": 3, "soma": 138450.0, "media": 46150.0, "dp": 79544.53155308666}, {"ano": 2026, "regiao": "Centro-Oeste", "n": 1, "soma": 100.0, "media": 100.0, "dp": null}, {"ano": 2026, "regiao": "Nordeste", "n": 45, "soma": 3672806.0, "media": 81617.91111111111, "dp": 133930.64684937472}, {"ano": 2026, "regiao": "Norte", "n": 7, "soma": 135527.0, "media": 19361.0, "dp": 23487.961178725865}, {"ano": 2026, "regiao": "Sudeste", "n": 12, "soma": 131145.0, "media": 10928.75, "dp": 14838.813485555067}, {"ano": 2026, "regiao": "Sul", "n": 3, "soma": 291.0, "media": 97.0, "dp": 53.075418038862395}], "eventos": [{"uf": "Acre", "regiao": "Norte", "ano": 2026, "pes": 2000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Alagoas", "regiao": "Nordeste", "ano": 2026, "pes": 4238.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2019, "pes": 3000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2025, "pes": 8000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2023, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2022, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2021, "pes": 51.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2018, "pes": 800.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2018, "pes": 5.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2021, "pes": 48000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2022, "pes": 1500.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2024, "pes": 278000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 1850.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 11000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 200000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 25280.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 1250.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 3213.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 5210.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 23000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 32000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 200000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 186000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 22000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5300.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 200000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5250.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 180000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 140000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 125000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 300000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 35000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 22000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5800.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2020, "pes": 54.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2021, "pes": 500.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2022, "pes": 13.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2022, "pes": 6.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2025, "pes": 60000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2025, "pes": 12500.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2026, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2026, "pes": 330.0, "mod": "indoor", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 95000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2025, "pes": 10000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2025, "pes": 29000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 70000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2022, "pes": 42000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2022, "pes": 1000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 1000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 54000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 140.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2020, "pes": 50.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2020, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2017, "pes": 1000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 10000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 80000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 300000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 18850.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 17000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 45000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Mato Grosso do Sul", "regiao": "Centro-Oeste", "ano": 2026, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2022, "pes": 200.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 40000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 127.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2023, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 5.0, "mod": "nao_informado", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2019, "pes": 35.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2020, "pes": 250.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 57.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 5000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2022, "pes": 360000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2022, "pes": 730.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2025, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2024, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2025, "pes": 350.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2026, "pes": 154.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2024, "pes": 7000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2024, "pes": 60000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2025, "pes": 100000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2026, "pes": 72000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2025, "pes": 100000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2020, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2021, "pes": 25000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2021, "pes": 3000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2022, "pes": 130000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 120000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 5000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 400.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2018, "pes": 10000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2020, "pes": 3000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 712.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 2900.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 63915.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2017, "pes": 48000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 146000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2021, "pes": 12020.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2021, "pes": 12000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 190000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 25000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 9622.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 13000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 150000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 31000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 3015.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 4004.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 600.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2022, "pes": 256000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2022, "pes": 172000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2019, "pes": 248000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 100000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 15400.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 831.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2018, "pes": 265000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 576000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 800.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 2375.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 17000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 1600.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 155.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 172500.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 14568.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 2025.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 12000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 44130.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 41000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 612000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 8440.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 120000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Piauí", "regiao": "Nordeste", "ano": 2025, "pes": 130000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Piauí", "regiao": "Nordeste", "ano": 2026, "pes": 115000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Rio Grande do Norte", "regiao": "Nordeste", "ano": 2026, "pes": 55000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Rio Grande do Sul", "regiao": "Sul", "ano": 2026, "pes": 88.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2025, "pes": 300.0, "mod": "indoor", "inf": 0, "compl": 0}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2026, "pes": 128.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2025, "pes": 802.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2023, "pes": 1000.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2011, "pes": 2.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2026, "pes": 150.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rondônia", "regiao": "Norte", "ano": 2014, "pes": 31.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Roraima", "regiao": "Norte", "ano": 2021, "pes": 3.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Roraima", "regiao": "Norte", "ano": 2020, "pes": 19.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2025, "pes": 138000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2026, "pes": 49.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2023, "pes": 175.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2022, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 62.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2025, "pes": 172.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2021, "pes": 600.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2023, "pes": 235.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2024, "pes": 125.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2018, "pes": 7.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2025, "pes": 163.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2024, "pes": 89.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 28.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2023, "pes": 1237.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 220.0, "mod": "misto", "inf": 0, "compl": 0}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 5500.0, "mod": "indoor", "inf": 0, "compl": 0}], "serie_anual": [{"ano": 2011, "n": 1, "n_base": 0, "n_compl": 1, "soma": 2.0, "mediana": 2.0, "q1": 2.0, "q3": 2.0}, {"ano": 2014, "n": 1, "n_base": 0, "n_compl": 1, "soma": 31.0, "mediana": 31.0, "q1": 31.0, "q3": 31.0}, {"ano": 2017, "n": 2, "n_base": 2, "n_compl": 0, "soma": 49000.0, "mediana": 24500.0, "q1": 1000.0, "q3": 48000.0}, {"ano": 2018, "n": 5, "n_base": 4, "n_compl": 1, "soma": 275812.0, "mediana": 800.0, "q1": 6.0, "q3": 137500.0}, {"ano": 2019, "n": 3, "n_base": 2, "n_compl": 1, "soma": 251035.0, "mediana": 3000.0, "q1": 35.0, "q3": 248000.0}, {"ano": 2020, "n": 11, "n_base": 9, "n_compl": 2, "soma": 282604.0, "mediana": 2000.0, "q1": 54.0, "q3": 15400.0}, {"ano": 2021, "n": 13, "n_base": 11, "n_compl": 2, "soma": 251314.0, "mediana": 3000.0, "q1": 320.0, "q3": 36500.0}, {"ano": 2022, "n": 13, "n_base": 10, "n_compl": 3, "soma": 965549.0, "mediana": 1500.0, "q1": 150.0, "q3": 151000.0}, {"ano": 2023, "n": 6, "n_base": 1, "n_compl": 5, "soma": 4747.0, "mediana": 617.5, "q1": 175.0, "q3": 1237.0}, {"ano": 2024, "n": 9, "n_base": 6, "n_compl": 3, "soma": 569936.0, "mediana": 9622.0, "q1": 112.5, "q3": 125000.0}, {"ano": 2025, "n": 39, "n_base": 31, "n_compl": 8, "soma": 1616896.0, "mediana": 8000.0, "q1": 802.0, "q3": 60000.0}, {"ano": 2026, "n": 68, "n_base": 55, "n_compl": 13, "soma": 3939869.0, "mediana": 17925.0, "q1": 2200.0, "q3": 50000.0}], "porte_uf": [{"uf": "Pernambuco", "regiao": "Nordeste", "n": 36, "pequeno": 4, "medio": 8, "grande": 24, "soma": 3332085.0, "mediana": 16200.0}, {"uf": "Bahia", "regiao": "Nordeste", "n": 29, "pequeno": 0, "medio": 8, "grande": 21, "soma": 2191653.0, "mediana": 25280.0}, {"uf": "Maranhão", "regiao": "Nordeste", "n": 20, "pequeno": 2, "medio": 4, "grande": 14, "soma": 846040.0, "mediana": 19425.0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "n": 14, "pequeno": 7, "medio": 2, "grande": 5, "soma": 491774.0, "mediana": 2625.0}, {"uf": "Pará", "regiao": "Norte", "n": 15, "pequeno": 2, "medio": 5, "grande": 8, "soma": 444927.0, "mediana": 10000.0}, {"uf": "Paraíba", "regiao": "Nordeste", "n": 5, "pequeno": 0, "medio": 1, "grande": 4, "soma": 339000.0, "mediana": 72000.0}, {"uf": "Piauí", "regiao": "Nordeste", "n": 2, "pequeno": 0, "medio": 0, "grande": 2, "soma": 245000.0, "mediana": 122500.0}, {"uf": "Santa Catarina", "regiao": "Sul", "n": 4, "pequeno": 3, "medio": 0, "grande": 1, "soma": 138324.0, "mediana": 137.5}, {"uf": "Ceará", "regiao": "Nordeste", "n": 8, "pequeno": 5, "medio": 0, "grande": 3, "soma": 88403.0, "mediana": 415.0}, {"uf": "Rio Grande do Norte", "regiao": "Nordeste", "n": 1, "pequeno": 0, "medio": 0, "grande": 1, "soma": 55000.0, "mediana": 55000.0}, {"uf": "Amazonas", "regiao": "Norte", "n": 7, "pequeno": 3, "medio": 4, "grande": 0, "soma": 15856.0, "mediana": 2000.0}, {"uf": "São Paulo", "regiao": "Sudeste", "n": 12, "pequeno": 10, "medio": 2, "grande": 0, "soma": 8438.0, "mediana": 167.5}, {"uf": "Alagoas", "regiao": "Nordeste", "n": 1, "pequeno": 0, "medio": 1, "grande": 0, "soma": 4238.0, "mediana": 4238.0}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "n": 6, "pequeno": 5, "medio": 1, "grande": 0, "soma": 2382.0, "mediana": 225.0}, {"uf": "Acre", "regiao": "Norte", "n": 1, "pequeno": 0, "medio": 1, "grande": 0, "soma": 2000.0, "mediana": 2000.0}, {"uf": "Paraná", "regiao": "Sul", "n": 5, "pequeno": 5, "medio": 0, "grande": 0, "soma": 1434.0, "mediana": 154.0}, {"uf": "Mato Grosso do Sul", "regiao": "Centro-Oeste", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 100.0, "mediana": 100.0}, {"uf": "Rio Grande do Sul", "regiao": "Sul", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 88.0, "mediana": 88.0}, {"uf": "Rondônia", "regiao": "Norte", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 31.0, "mediana": 31.0}, {"uf": "Roraima", "regiao": "Norte", "n": 2, "pequeno": 2, "medio": 0, "grande": 0, "soma": 22.0, "mediana": 11.0}], "atualizado": "11/12/2026", "inferencia": {"tendencia_log10_pes_ano_por_regiao": {"Norte": {"n": 25, "slope": 0.1657528963094458, "intercept": -331.8894738246334, "r2": 0.15762277258632426, "se_slope": 0.07989894327588547, "t": 2.074531771178908, "p": 0.04940492354846911}, "Nordeste": {"n": 102, "slope": 0.09513814023342566, "intercept": -188.3853680870015, "r2": 0.05009770716608523, "se_slope": 0.041427163713411506, "t": 2.2965159017783767, "p": 0.023732289474586835}, "Sudeste": {"n": 31, "slope": 0.13089434219292745, "intercept": -262.26545162955836, "r2": 0.0657846870623013, "se_slope": 0.0915973607441641, "t": 1.4290187089398978, "p": 0.16368278773617925}, "Sul": {"n": 10, "slope": -0.021711638266730636, "intercept": 46.41429125842684, "r2": 0.0011777064567869075, "se_slope": 0.22354923433321286, "t": -0.09712240049262796, "p": 0.9250183179493447}}, "tendencia_log10_soma_anual_2017_2025": {"n": 9, "slope": 0.06844247914797479, "intercept": -132.98806811052714, "r2": 0.0616044252564021, "se_slope": 0.10096334549018564, "t": 0.6778943270518694, "p": 0.5196096879639762}, "welch_log10_nordeste_vs_sudeste_sul": {"n1": 102, "n2": 42, "media1": 4.196613190212856, "media2": 2.5755622679984262, "t": 7.954836357568132, "df": 68.35266501298054, "p": 2.56322648975533e-11}, "welch_log10_nordeste_vs_norte": {"n1": 102, "n2": 26, "media1": 4.196613190212856, "media2": 3.2967488792860236, "t": 3.353532869323791, "df": 33.50147785091336, "p": 0.001992050791014329}, "pearson_log_pop_vs_log_pes_uf": {"n": 20, "r": 0.44919108297074173, "t": 2.133064908755943, "p": 0.046939691293011565}, "ols_log_pop_vs_log_pes_uf": {"n": 20, "slope": 1.597155932979432, "intercept": -6.570249060500488, "r2": 0.20177262902042783, "se_slope": 0.7487610557106454, "t": 2.133064908755944, "p": 0.04693969129301153}, "ols_ano_log10_pes_pooled": {"n": 169, "slope": 0.1168122009273869, "intercept": -232.747217590471, "r2": 0.051965088407279494, "se_slope": 0.03860879980219252, "t": 3.0255330786209353, "p": 0.0028748264865872185}}, "populacao": {"São Paulo": 44411238, "Minas Gerais": 20539989, "Rio de Janeiro": 16055174, "Bahia": 14141626, "Paraná": 11444380, "Rio Grande do Sul": 10882965, "Pernambuco": 9058931, "Ceará": 8794957, "Pará": 8121025, "Santa Catarina": 7610361, "Goiás": 7056495, "Maranhão": 6775805, "Paraíba": 3974687, "Amazonas": 3941613, "Espírito Santo": 3833486, "Mato Grosso": 3658649, "Rio Grande do Norte": 3302729, "Piauí": 3272199, "Alagoas": 3127683, "Distrito Federal": 2817381, "Mato Grosso do Sul": 2756700, "Sergipe": 2209558, "Rondônia": 1581196, "Tocantins": 1511459, "Acre": 830018, "Amapá": 733759, "Roraima": 636303}};
-Chart.defaults.font.family = "'Segoe UI',system-ui,Arial,sans-serif";  // troca para Inter quando a fonte carregar (fim do script)
-Chart.defaults.color = '#55645c';
-Chart.defaults.borderColor = '#e3e9e5';
-const REG_COR = {"Nordeste":"#b4540a","Norte":"#0f8f5f","Sudeste":"#1f5fc4","Sul":"#a8327e","Centro-Oeste":"#8a6fe8","Multi-UF":"#999","NA":"#999"};
+const D = {"desc_uf": [{"chave": "Pernambuco", "n": 37, "soma": 3332493.0, "media": 90067.37837837837, "dp": 146836.05625310144, "mediana": 15400.0, "q1": 3509.5, "q3": 148000.0, "min": 155.0, "max": 612000.0, "pop": 9058931, "pes_100k": 36786.823964107905, "ocor_100k": 0.4084367128969191}, {"chave": "Bahia", "n": 32, "soma": 2448953.0, "media": 76529.78125, "dp": 93011.71032542236, "mediana": 25140.0, "q1": 5550.0, "q3": 160000.0, "min": 1250.0, "max": 300000.0, "pop": 14141626, "pes_100k": 17317.33677584176, "ocor_100k": 0.22628232425323652}, {"chave": "Maranhão", "n": 20, "soma": 846040.0, "media": 42302.0, "dp": 67212.60866988073, "mediana": 19425.0, "q1": 1500.0, "q3": 52000.0, "min": 50.0, "max": 300000.0, "pop": 6775805, "pes_100k": 12486.191677594028, "ocor_100k": 0.29516788042158826}, {"chave": "Minas Gerais", "n": 14, "soma": 491774.0, "media": 35126.71428571428, "dp": 94538.03806562047, "mediana": 2625.0, "q1": 100.0, "q3": 30000.0, "min": 5.0, "max": 360000.0, "pop": 20539989, "pes_100k": 2394.2271828870016, "ocor_100k": 0.06815972491513993}, {"chave": "Pará", "n": 15, "soma": 444927.0, "media": 29661.8, "dp": 42279.56994003471, "mediana": 10000.0, "q1": 3000.0, "q3": 30000.0, "min": 400.0, "max": 130000.0, "pop": 8121025, "pes_100k": 5478.70496642973, "ocor_100k": 0.18470574835073159}, {"chave": "Paraíba", "n": 5, "soma": 339000.0, "media": 67800.0, "dp": 38238.72382807774, "mediana": 72000.0, "q1": 33500.0, "q3": 100000.0, "min": 7000.0, "max": 100000.0, "pop": 3974687, "pes_100k": 8528.973476402041, "ocor_100k": 0.12579606897348142}, {"chave": "Piauí", "n": 2, "soma": 245000.0, "media": 122500.0, "dp": 10606.601717798212, "mediana": 122500.0, "q1": 115000.0, "q3": 130000.0, "min": 115000.0, "max": 130000.0, "pop": 3272199, "pes_100k": 7487.319689297625, "ocor_100k": 0.06112097705549081}, {"chave": "Santa Catarina", "n": 4, "soma": 138324.0, "media": 34581.0, "dp": 68946.01942099341, "mediana": 137.5, "q1": 74.5, "q3": 69087.5, "min": 49.0, "max": 138000.0, "pop": 7610361, "pes_100k": 1817.5747510532021, "ocor_100k": 0.05255992455548429}, {"chave": "Ceará", "n": 8, "soma": 88403.0, "media": 11050.375, "dp": 20718.2656467841, "mediana": 415.0, "q1": 33.5, "q3": 13750.0, "min": 6.0, "max": 60000.0, "pop": 8794957, "pes_100k": 1005.1555681284171, "ocor_100k": 0.09096121788884243}, {"chave": "Rio Grande do Norte", "n": 1, "soma": 55000.0, "media": 55000.0, "dp": null, "mediana": 55000.0, "q1": 55000.0, "q3": 55000.0, "min": 55000.0, "max": 55000.0, "pop": 3302729, "pes_100k": 1665.289522694717, "ocor_100k": 0.03027799132172213}, {"chave": "Amazonas", "n": 7, "soma": 15856.0, "media": 2265.1428571428573, "dp": 2760.631596125026, "mediana": 2000.0, "q1": 51.0, "q3": 3000.0, "min": 5.0, "max": 8000.0, "pop": 3941613, "pes_100k": 402.2718617987103, "ocor_100k": 0.17759226996663546}, {"chave": "São Paulo", "n": 12, "soma": 8438.0, "media": 703.1666666666666, "dp": 1549.0422162997327, "mediana": 167.5, "q1": 75.5, "q3": 417.5, "min": 7.0, "max": 5500.0, "pop": 44411238, "pes_100k": 18.999695527514906, "ocor_100k": 0.027020187998362036}, {"chave": "Alagoas", "n": 1, "soma": 4238.0, "media": 4238.0, "dp": null, "mediana": 4238.0, "q1": 4238.0, "q3": 4238.0, "min": 4238.0, "max": 4238.0, "pop": 3127683, "pes_100k": 135.49966540726794, "ocor_100k": 0.031972549647774406}, {"chave": "Rio de Janeiro", "n": 6, "soma": 2382.0, "media": 397.0, "dp": 406.5557772311199, "mediana": 225.0, "q1": 128.0, "q3": 802.0, "min": 2.0, "max": 1000.0, "pop": 16055174, "pes_100k": 14.836338740396087, "ocor_100k": 0.03737113032845362}, {"chave": "Acre", "n": 1, "soma": 2000.0, "media": 2000.0, "dp": null, "mediana": 2000.0, "q1": 2000.0, "q3": 2000.0, "min": 2000.0, "max": 2000.0, "pop": 830018, "pes_100k": 240.95862981284742, "ocor_100k": 0.12047931490642372}, {"chave": "Paraná", "n": 5, "soma": 1434.0, "media": 286.8, "dp": 268.25584802572337, "mediana": 154.0, "q1": 100.0, "q3": 540.0, "min": 100.0, "max": 730.0, "pop": 11444380, "pes_100k": 12.530167645604216, "ocor_100k": 0.04368956640726714}, {"chave": "Mato Grosso do Sul", "n": 1, "soma": 100.0, "media": 100.0, "dp": null, "mediana": 100.0, "q1": 100.0, "q3": 100.0, "min": 100.0, "max": 100.0, "pop": 2756700, "pes_100k": 3.6275256647440783, "ocor_100k": 0.03627525664744078}, {"chave": "Rio Grande do Sul", "n": 1, "soma": 88.0, "media": 88.0, "dp": null, "mediana": 88.0, "q1": 88.0, "q3": 88.0, "min": 88.0, "max": 88.0, "pop": 10882965, "pes_100k": 0.8086031701838609, "ocor_100k": 0.009188672388452963}, {"chave": "Rondônia", "n": 1, "soma": 31.0, "media": 31.0, "dp": null, "mediana": 31.0, "q1": 31.0, "q3": 31.0, "min": 31.0, "max": 31.0, "pop": 1581196, "pes_100k": 1.9605412611719228, "ocor_100k": 0.06324326648941687}, {"chave": "Roraima", "n": 2, "soma": 22.0, "media": 11.0, "dp": 11.313708498984761, "mediana": 11.0, "q1": 3.0, "q3": 19.0, "min": 3.0, "max": 19.0, "pop": 636303, "pes_100k": 3.457472304861049, "ocor_100k": 0.31431566407827716}], "desc_regiao": [{"chave": "Nordeste", "n": 106, "soma": 7359127.0, "media": 69425.72641509434, "dp": 107288.45133018371, "mediana": 22000.0, "q1": 4238.0, "q3": 100000.0, "min": 6.0, "max": 612000.0}, {"chave": "Sudeste", "n": 32, "soma": 502594.0, "media": 15706.0625, "dp": 63652.65131793348, "mediana": 210.0, "q1": 94.5, "q3": 3118.5, "min": 2.0, "max": 360000.0}, {"chave": "Norte", "n": 26, "soma": 462836.0, "media": 17801.384615384617, "dp": 34681.24938704132, "mediana": 3000.0, "q1": 712.0, "q3": 15000.0, "min": 3.0, "max": 130000.0}, {"chave": "Sul", "n": 10, "soma": 139846.0, "media": 13984.6, "dp": 43575.04320696525, "mediana": 127.0, "q1": 100.0, "q3": 350.0, "min": 49.0, "max": 138000.0}, {"chave": "Centro-Oeste", "n": 1, "soma": 100.0, "media": 100.0, "dp": null, "mediana": 100.0, "q1": 100.0, "q3": 100.0, "min": 100.0, "max": 100.0}], "serie_regiao": [{"ano": 2011, "regiao": "Sudeste", "n": 1, "soma": 2.0, "media": 2.0, "dp": null}, {"ano": 2014, "regiao": "Norte", "n": 1, "soma": 31.0, "media": 31.0, "dp": null}, {"ano": 2017, "regiao": "Nordeste", "n": 2, "soma": 49000.0, "media": 24500.0, "dp": 33234.018715767736}, {"ano": 2018, "regiao": "Nordeste", "n": 1, "soma": 265000.0, "media": 265000.0, "dp": null}, {"ano": 2018, "regiao": "Norte", "n": 3, "soma": 10805.0, "media": 3601.6666666666665, "dp": 5555.358524283859}, {"ano": 2018, "regiao": "Sudeste", "n": 1, "soma": 7.0, "media": 7.0, "dp": null}, {"ano": 2019, "regiao": "Nordeste", "n": 1, "soma": 248000.0, "media": 248000.0, "dp": null}, {"ano": 2019, "regiao": "Norte", "n": 1, "soma": 3000.0, "media": 3000.0, "dp": null}, {"ano": 2019, "regiao": "Sudeste", "n": 1, "soma": 35.0, "media": 35.0, "dp": null}, {"ano": 2020, "regiao": "Nordeste", "n": 7, "soma": 264335.0, "media": 37762.142857142855, "dp": 59966.65732562992}, {"ano": 2020, "regiao": "Norte", "n": 3, "soma": 18019.0, "media": 6006.333333333333, "dp": 7930.076943720871}, {"ano": 2020, "regiao": "Sudeste", "n": 1, "soma": 250.0, "media": 250.0, "dp": null}, {"ano": 2021, "regiao": "Nordeste", "n": 8, "soma": 222660.0, "media": 27832.5, "dp": 34512.03837586448}, {"ano": 2021, "regiao": "Norte", "n": 4, "soma": 28054.0, "media": 7013.5, "dp": 12072.639603665802}, {"ano": 2021, "regiao": "Sudeste", "n": 1, "soma": 600.0, "media": 600.0, "dp": null}, {"ano": 2022, "regiao": "Nordeste", "n": 7, "soma": 472519.0, "media": 67502.71428571429, "dp": 104076.04203452122}, {"ano": 2022, "regiao": "Norte", "n": 2, "soma": 132000.0, "media": 66000.0, "dp": 90509.66799187809}, {"ano": 2022, "regiao": "Sudeste", "n": 2, "soma": 360200.0, "media": 180100.0, "dp": 254417.0198709198}, {"ano": 2022, "regiao": "Sul", "n": 2, "soma": 830.0, "media": 415.0, "dp": 445.47727214752496}, {"ano": 2023, "regiao": "Nordeste", "n": 1, "soma": 230000.0, "media": 230000.0, "dp": null}, {"ano": 2023, "regiao": "Norte", "n": 1, "soma": 2000.0, "media": 2000.0, "dp": null}, {"ano": 2023, "regiao": "Sudeste", "n": 4, "soma": 2572.0, "media": 643.0, "dp": 560.2374496586247}, {"ano": 2023, "regiao": "Sul", "n": 1, "soma": 175.0, "media": 175.0, "dp": null}, {"ano": 2024, "regiao": "Nordeste", "n": 6, "soma": 569622.0, "media": 94937.0, "dp": 112847.13471772334}, {"ano": 2024, "regiao": "Sudeste", "n": 2, "soma": 214.0, "media": 107.0, "dp": 25.45584412271571}, {"ano": 2024, "regiao": "Sul", "n": 1, "soma": 100.0, "media": 100.0, "dp": null}, {"ano": 2025, "regiao": "Nordeste", "n": 26, "soma": 1337885.0, "media": 51457.11538461538, "dp": 67348.76117128032}, {"ano": 2025, "regiao": "Norte", "n": 4, "soma": 133400.0, "media": 33350.0, "dp": 57851.159596560086}, {"ano": 2025, "regiao": "Sudeste", "n": 7, "soma": 7569.0, "media": 1081.2857142857142, "dp": 2184.0810206496244}, {"ano": 2025, "regiao": "Sul", "n": 3, "soma": 138450.0, "media": 46150.0, "dp": 79544.53155308666}, {"ano": 2026, "regiao": "Centro-Oeste", "n": 1, "soma": 100.0, "media": 100.0, "dp": null}, {"ano": 2026, "regiao": "Nordeste", "n": 47, "soma": 3700106.0, "media": 78725.65957446808, "dp": 131740.0402614899}, {"ano": 2026, "regiao": "Norte", "n": 7, "soma": 135527.0, "media": 19361.0, "dp": 23487.961178725865}, {"ano": 2026, "regiao": "Sudeste", "n": 12, "soma": 131145.0, "media": 10928.75, "dp": 14838.813485555067}, {"ano": 2026, "regiao": "Sul", "n": 3, "soma": 291.0, "media": 97.0, "dp": 53.075418038862395}], "eventos": [{"uf": "Acre", "regiao": "Norte", "ano": 2026, "pes": 2000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Alagoas", "regiao": "Nordeste", "ano": 2026, "pes": 4238.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2019, "pes": 3000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2025, "pes": 8000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2023, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2022, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2021, "pes": 51.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2018, "pes": 800.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Amazonas", "regiao": "Norte", "ano": 2018, "pes": 5.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2021, "pes": 48000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2022, "pes": 1500.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2024, "pes": 278000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 1850.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 11000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 200000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 25280.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 1250.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 3213.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 5210.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 23000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 32000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 200000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2025, "pes": 186000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 22000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5300.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 200000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5250.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 180000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 140000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 125000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 300000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 35000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 22000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 5800.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 2300.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2026, "pes": 25000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Bahia", "regiao": "Nordeste", "ano": 2023, "pes": 230000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2020, "pes": 54.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2021, "pes": 500.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2022, "pes": 13.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2022, "pes": 6.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2025, "pes": 60000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2025, "pes": 12500.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2026, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Ceará", "regiao": "Nordeste", "ano": 2026, "pes": 330.0, "mod": "indoor", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 95000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2025, "pes": 10000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2025, "pes": 29000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 50000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 70000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2022, "pes": 42000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2022, "pes": 1000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 1000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 54000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2021, "pes": 140.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2020, "pes": 50.0, "mod": "nao_informado", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2020, "pes": 2000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2017, "pes": 1000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 10000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 80000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 300000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 18850.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 17000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Maranhão", "regiao": "Nordeste", "ano": 2026, "pes": 45000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Mato Grosso do Sul", "regiao": "Centro-Oeste", "ano": 2026, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2022, "pes": 200.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 20000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 40000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 127.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2023, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2025, "pes": 5.0, "mod": "nao_informado", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2019, "pes": 35.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2020, "pes": 250.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 57.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2026, "pes": 5000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "ano": 2022, "pes": 360000.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2022, "pes": 730.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2025, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2024, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2025, "pes": 350.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraná", "regiao": "Sul", "ano": 2026, "pes": 154.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2024, "pes": 7000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2024, "pes": 60000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2025, "pes": 100000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2026, "pes": 72000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Paraíba", "regiao": "Nordeste", "ano": 2025, "pes": 100000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2020, "pes": 15000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2021, "pes": 25000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2021, "pes": 3000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2022, "pes": 130000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 120000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 5000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2025, "pes": 400.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2018, "pes": 10000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2020, "pes": 3000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 30000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 712.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 2900.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pará", "regiao": "Norte", "ano": 2026, "pes": 63915.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2017, "pes": 48000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 146000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2021, "pes": 12020.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2021, "pes": 12000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 190000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 25000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2024, "pes": 9622.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 13000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 150000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 31000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 6000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 3015.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 4004.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 600.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2022, "pes": 256000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2022, "pes": 172000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2019, "pes": 248000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 100000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 15400.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2020, "pes": 831.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2018, "pes": 265000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 576000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 800.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 2375.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 17000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 1600.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 155.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 172500.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 14568.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 2025.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 12000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 44130.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 41000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 612000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 8440.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2026, "pes": 120000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Pernambuco", "regiao": "Nordeste", "ano": 2025, "pes": 408.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Piauí", "regiao": "Nordeste", "ano": 2025, "pes": 130000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Piauí", "regiao": "Nordeste", "ano": 2026, "pes": 115000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Rio Grande do Norte", "regiao": "Nordeste", "ano": 2026, "pes": 55000.0, "mod": "externo", "inf": 1, "compl": 0}, {"uf": "Rio Grande do Sul", "regiao": "Sul", "ano": 2026, "pes": 88.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2025, "pes": 300.0, "mod": "indoor", "inf": 0, "compl": 0}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2026, "pes": 128.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2025, "pes": 802.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2023, "pes": 1000.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2011, "pes": 2.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "ano": 2026, "pes": 150.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Rondônia", "regiao": "Norte", "ano": 2014, "pes": 31.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Roraima", "regiao": "Norte", "ano": 2021, "pes": 3.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "Roraima", "regiao": "Norte", "ano": 2020, "pes": 19.0, "mod": "externo", "inf": 1, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2025, "pes": 138000.0, "mod": "externo", "inf": 0, "compl": 0}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2026, "pes": 49.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2023, "pes": 175.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "Santa Catarina", "regiao": "Sul", "ano": 2022, "pes": 100.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 62.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2025, "pes": 172.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2021, "pes": 600.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2023, "pes": 235.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2024, "pes": 125.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2018, "pes": 7.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2025, "pes": 163.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2024, "pes": 89.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 28.0, "mod": "indoor", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2023, "pes": 1237.0, "mod": "externo", "inf": 0, "compl": 1}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 220.0, "mod": "misto", "inf": 0, "compl": 0}, {"uf": "São Paulo", "regiao": "Sudeste", "ano": 2026, "pes": 5500.0, "mod": "indoor", "inf": 0, "compl": 0}], "serie_anual": [{"ano": 2011, "n": 1, "n_base": 0, "n_compl": 1, "soma": 2.0, "mediana": 2.0, "q1": 2.0, "q3": 2.0}, {"ano": 2014, "n": 1, "n_base": 0, "n_compl": 1, "soma": 31.0, "mediana": 31.0, "q1": 31.0, "q3": 31.0}, {"ano": 2017, "n": 2, "n_base": 2, "n_compl": 0, "soma": 49000.0, "mediana": 24500.0, "q1": 1000.0, "q3": 48000.0}, {"ano": 2018, "n": 5, "n_base": 4, "n_compl": 1, "soma": 275812.0, "mediana": 800.0, "q1": 6.0, "q3": 137500.0}, {"ano": 2019, "n": 3, "n_base": 2, "n_compl": 1, "soma": 251035.0, "mediana": 3000.0, "q1": 35.0, "q3": 248000.0}, {"ano": 2020, "n": 11, "n_base": 9, "n_compl": 2, "soma": 282604.0, "mediana": 2000.0, "q1": 54.0, "q3": 15400.0}, {"ano": 2021, "n": 13, "n_base": 11, "n_compl": 2, "soma": 251314.0, "mediana": 3000.0, "q1": 320.0, "q3": 36500.0}, {"ano": 2022, "n": 13, "n_base": 10, "n_compl": 3, "soma": 965549.0, "mediana": 1500.0, "q1": 150.0, "q3": 151000.0}, {"ano": 2023, "n": 7, "n_base": 2, "n_compl": 5, "soma": 234747.0, "mediana": 1000.0, "q1": 175.0, "q3": 2000.0}, {"ano": 2024, "n": 9, "n_base": 6, "n_compl": 3, "soma": 569936.0, "mediana": 9622.0, "q1": 112.5, "q3": 125000.0}, {"ano": 2025, "n": 40, "n_base": 32, "n_compl": 8, "soma": 1617304.0, "mediana": 7000.0, "q1": 605.0, "q3": 46000.0}, {"ano": 2026, "n": 70, "n_base": 57, "n_compl": 13, "soma": 3967169.0, "mediana": 17925.0, "q1": 2300.0, "q3": 50000.0}], "porte_uf": [{"uf": "Pernambuco", "regiao": "Nordeste", "n": 37, "pequeno": 5, "medio": 8, "grande": 24, "soma": 3332493.0, "mediana": 15400.0}, {"uf": "Bahia", "regiao": "Nordeste", "n": 32, "pequeno": 0, "medio": 9, "grande": 23, "soma": 2448953.0, "mediana": 25140.0}, {"uf": "Maranhão", "regiao": "Nordeste", "n": 20, "pequeno": 2, "medio": 4, "grande": 14, "soma": 846040.0, "mediana": 19425.0}, {"uf": "Minas Gerais", "regiao": "Sudeste", "n": 14, "pequeno": 7, "medio": 2, "grande": 5, "soma": 491774.0, "mediana": 2625.0}, {"uf": "Pará", "regiao": "Norte", "n": 15, "pequeno": 2, "medio": 5, "grande": 8, "soma": 444927.0, "mediana": 10000.0}, {"uf": "Paraíba", "regiao": "Nordeste", "n": 5, "pequeno": 0, "medio": 1, "grande": 4, "soma": 339000.0, "mediana": 72000.0}, {"uf": "Piauí", "regiao": "Nordeste", "n": 2, "pequeno": 0, "medio": 0, "grande": 2, "soma": 245000.0, "mediana": 122500.0}, {"uf": "Santa Catarina", "regiao": "Sul", "n": 4, "pequeno": 3, "medio": 0, "grande": 1, "soma": 138324.0, "mediana": 137.5}, {"uf": "Ceará", "regiao": "Nordeste", "n": 8, "pequeno": 5, "medio": 0, "grande": 3, "soma": 88403.0, "mediana": 415.0}, {"uf": "Rio Grande do Norte", "regiao": "Nordeste", "n": 1, "pequeno": 0, "medio": 0, "grande": 1, "soma": 55000.0, "mediana": 55000.0}, {"uf": "Amazonas", "regiao": "Norte", "n": 7, "pequeno": 3, "medio": 4, "grande": 0, "soma": 15856.0, "mediana": 2000.0}, {"uf": "São Paulo", "regiao": "Sudeste", "n": 12, "pequeno": 10, "medio": 2, "grande": 0, "soma": 8438.0, "mediana": 167.5}, {"uf": "Alagoas", "regiao": "Nordeste", "n": 1, "pequeno": 0, "medio": 1, "grande": 0, "soma": 4238.0, "mediana": 4238.0}, {"uf": "Rio de Janeiro", "regiao": "Sudeste", "n": 6, "pequeno": 5, "medio": 1, "grande": 0, "soma": 2382.0, "mediana": 225.0}, {"uf": "Acre", "regiao": "Norte", "n": 1, "pequeno": 0, "medio": 1, "grande": 0, "soma": 2000.0, "mediana": 2000.0}, {"uf": "Paraná", "regiao": "Sul", "n": 5, "pequeno": 5, "medio": 0, "grande": 0, "soma": 1434.0, "mediana": 154.0}, {"uf": "Mato Grosso do Sul", "regiao": "Centro-Oeste", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 100.0, "mediana": 100.0}, {"uf": "Rio Grande do Sul", "regiao": "Sul", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 88.0, "mediana": 88.0}, {"uf": "Rondônia", "regiao": "Norte", "n": 1, "pequeno": 1, "medio": 0, "grande": 0, "soma": 31.0, "mediana": 31.0}, {"uf": "Roraima", "regiao": "Norte", "n": 2, "pequeno": 2, "medio": 0, "grande": 0, "soma": 22.0, "mediana": 11.0}], "atualizado": "26/12/2026", "inferencia": {"tendencia_log10_pes_ano_por_regiao": {"Norte": {"n": 25, "slope": 0.1657528963094458, "intercept": -331.8894738246334, "r2": 0.15762277258632426, "se_slope": 0.07989894327588547, "t": 2.074531771178908, "p": 0.04940492354846911}, "Nordeste": {"n": 106, "slope": 0.08731822294058024, "intercept": -172.56848237321393, "r2": 0.04098170659937951, "se_slope": 0.04141967098580225, "t": 2.1081341512951903, "p": 0.03742217916226259}, "Sudeste": {"n": 31, "slope": 0.13089434219292745, "intercept": -262.26545162955836, "r2": 0.0657846870623013, "se_slope": 0.0915973607441641, "t": 1.4290187089398978, "p": 0.16368278773617925}, "Sul": {"n": 10, "slope": -0.021711638266730636, "intercept": 46.41429125842684, "r2": 0.0011777064567869075, "se_slope": 0.22354923433321286, "t": -0.09712240049262796, "p": 0.9250183179493447}}, "tendencia_log10_soma_anual_2017_2025": {"n": 9, "slope": 0.1249224780525529, "intercept": -246.9458914085555, "r2": 0.6255783141084598, "se_slope": 0.03652844838763957, "t": 3.4198681730709355, "p": 0.011137405380184961}, "welch_log10_nordeste_vs_sudeste_sul": {"n1": 106, "n2": 42, "media1": 4.186666049485929, "media2": 2.5755622679984262, "t": 7.937707047524601, "df": 67.53482429666066, "p": 2.96682936668822e-11}, "welch_log10_nordeste_vs_norte": {"n1": 106, "n2": 26, "media1": 4.186666049485929, "media2": 3.2967488792860236, "t": 3.3241086169964995, "df": 33.21571602470043, "p": 0.002170039422577985}, "pearson_log_pop_vs_log_pes_uf": {"n": 20, "r": 0.4496232127801959, "t": 2.1356366013595394, "p": 0.046702373840239855}, "ols_log_pop_vs_log_pes_uf": {"n": 20, "slope": 1.6019694459529956, "intercept": -6.600332205328501, "r2": 0.20216103347078546, "se_slope": 0.7501133127860733, "t": 2.1356366013595407, "p": 0.04670237384023989}, "ols_ano_log10_pes_pooled": {"n": 173, "slope": 0.11375008147940596, "intercept": -226.54626580873395, "r2": 0.048914584970815383, "se_slope": 0.0383569649442971, "t": 2.9655652277127906, "p": 0.003453408134729729}}, "populacao": {"São Paulo": 44411238, "Minas Gerais": 20539989, "Rio de Janeiro": 16055174, "Bahia": 14141626, "Paraná": 11444380, "Rio Grande do Sul": 10882965, "Pernambuco": 9058931, "Ceará": 8794957, "Pará": 8121025, "Santa Catarina": 7610361, "Goiás": 7056495, "Maranhão": 6775805, "Paraíba": 3974687, "Amazonas": 3941613, "Espírito Santo": 3833486, "Mato Grosso": 3658649, "Rio Grande do Norte": 3302729, "Piauí": 3272199, "Alagoas": 3127683, "Distrito Federal": 2817381, "Mato Grosso do Sul": 2756700, "Sergipe": 2209558, "Rondônia": 1581196, "Tocantins": 1511459, "Acre": 830018, "Amapá": 733759, "Roraima": 636303}};
+// ================= Utilidades =================
+const FONTE = "'Inter','Segoe UI',system-ui,-apple-system,Arial,sans-serif";
 const nf = (n, d=0) => (n==null || isNaN(n)) ? "–" : Number(n).toLocaleString("pt-BR", {maximumFractionDigits: d, minimumFractionDigits: d});
 const pv = p => (p==null || isNaN(p)) ? "–" : (p < 0.001 ? "< 0,001" : nf(p, 3));
+const pEq = p => (p != null && !isNaN(p) && p < 0.001) ? "p < 0,001" : "p = " + pv(p);
 const pct = x => nf(x, 0) + "%";
 const anoTxt = a => String(Math.round(a));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const el = id => document.getElementById(id);
+const POT10 = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000];
 const inf = D.inferencia;
 const totalPes = D.eventos.reduce((s, e) => s + e.pes, 0);
+const REGIOES = ["Nordeste", "Norte", "Sudeste", "Sul", "Centro-Oeste"];
 
-// ---------- KPIs ----------
+// ================= Cores (validadas para cada tema; ordem fixa das categorias) =================
+// Regiões: laranja, verde-água, azul, magenta, violeta. Origem e "demais": destaque + cinza neutro.
+const PALETA = {
+  escuro: { reg: { "Nordeste": "#e76624", "Norte": "#00a888", "Sudeste": "#338ced", "Sul": "#e24d8b", "Centro-Oeste": "#9887ef" },
+            verde: "#3aa863", azul: "#338ced", neutro: "#66766e", reta: "#e8eeea",
+            mod: { externo: "#3aa863", indoor: "#9a83ec", misto: "#c9892a", nao_informado: "#66766e" },
+            porte: { grande: "#86d39a", medio: "#4c9f6d", pequeno: "#2f7048" } },
+  claro:  { reg: { "Nordeste": "#f47230", "Norte": "#00b894", "Sudeste": "#257de0", "Sul": "#ee7fac", "Centro-Oeste": "#6a4ce2" },
+            verde: "#2f8f50", azul: "#257de0", neutro: "#a9b4ae", reta: "#15201b",
+            mod: { externo: "#2f8f50", indoor: "#7a5fd0", misto: "#c77f12", nao_informado: "#a9b4ae" },
+            porte: { grande: "#1f6e3f", medio: "#4f9e6c", pequeno: "#7dbb95" } }
+};
+let T;  // tema em uso nos gráficos
+function lerTema() {
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const nome = document.documentElement.dataset.tema === "claro" ? "claro" : "escuro";
+  return { nome, sup: v("--card"), texto: v("--texto"), texto2: v("--texto-2"), texto3: v("--texto-3"), grade: v("--grade"), borda: v("--borda-forte"),
+           dica: v("--card-3"), ...PALETA[nome] };
+}
+const corReg = r => T.reg[r] || T.neutro;
+
+function aplicarPadroes() {
+  Chart.defaults.font.family = FONTE;
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = T.texto2;
+  Chart.defaults.borderColor = T.grade;
+  Chart.defaults.scale.grid.color = T.grade;
+  Chart.defaults.scale.border.display = false;
+  Chart.defaults.scale.title.color = T.texto3;
+  Chart.defaults.plugins.legend.align = "start";
+  Object.assign(Chart.defaults.plugins.legend.labels, { usePointStyle: true, pointStyle: "rectRounded", boxWidth: 10, boxHeight: 10, padding: 14, color: T.texto2, generateLabels: rotulosLegenda });
+  Object.assign(Chart.defaults.plugins.tooltip, {
+    backgroundColor: T.dica, titleColor: T.texto, bodyColor: T.texto2, footerColor: T.texto3, borderColor: T.borda, borderWidth: 1, multiKeyBackground: T.dica,
+    padding: 10, cornerRadius: 8, boxPadding: 5, usePointStyle: true, caretSize: 5, titleMarginBottom: 6, footerMarginTop: 6
+  });
+  Chart.defaults.plugins.tooltip.titleFont = { weight: "600" };
+  Chart.defaults.plugins.tooltip.footerFont = { weight: "400" };
+  // Quem pediu menos movimento no sistema vê os gráficos já prontos, sem animação
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
+}
+// Linha vertical que acompanha o mouse nos gráficos de linha
+const mira = { id: "mira", afterDatasetsDraw(ch) {
+  const a = ch.tooltip && ch.tooltip.getActiveElements();
+  if (!ch.options.plugins.mira || !a || !a.length) return;
+  const x = a[0].element.x, { top, bottom } = ch.chartArea, c = ch.ctx;
+  c.save(); c.strokeStyle = T.borda; c.lineWidth = 1; c.beginPath(); c.moveTo(x, top); c.lineTo(x, bottom); c.stroke(); c.restore();
+} };
+Chart.register(mira);
+// Barras empilhadas: 2px de folga entre os segmentos e cantos arredondados só na ponta da pilha
+const raioTopo = ctx => {
+  const i = ctx.dataIndex, dss = ctx.chart.data.datasets;
+  for (let k = dss.length - 1; k >= 0; k--) {
+    if (!ctx.chart.isDatasetVisible(k)) continue;
+    if ((+dss[k].data[i] || 0) > 0) return k === ctx.datasetIndex ? 4 : 0;
+  }
+  return 0;
+};
+const pilha = eixo => ({ borderColor: T.sup, borderWidth: eixo === "x" ? { top: 2 } : { right: 2 }, borderSkipped: "start", borderRadius: raioTopo, maxBarThickness: eixo === "x" ? 30 : 18 });
+const linhaSerie = cor => ({ borderColor: cor, backgroundColor: cor, borderWidth: 2, pointRadius: 3.5, pointHoverRadius: 5.5, pointBorderColor: T.sup, pointBorderWidth: 2, pointHoverBorderColor: T.sup, pointHoverBorderWidth: 2 });
+const chaveLinha = () => ({ pointStyle: "line", rotation: 0 });
+// Com chave em forma de ponto, o Chart.js usaria a cor do anel do ponto (a da superfície) e a chave sumiria: aqui ela usa a cor da linha
+const corDaLinha = c => ({ borderColor: c.dataset.borderColor, backgroundColor: c.dataset.borderColor, borderWidth: 2 });
+const ehLinha = (ch, d) => (d.type || ch.config.type) === "line";
+const rotulosPadrao = Chart.defaults.plugins.legend.labels.generateLabels;
+const rotulosLegenda = ch => rotulosPadrao(ch).map(l => {
+  const d = ch.data.datasets[l.datasetIndex];
+  return ehLinha(ch, d) ? { ...l, pointStyle: "line", strokeStyle: d.borderColor, fillStyle: d.borderColor, lineWidth: 2.5, lineDash: d.borderDash || [] } : l;
+});
+// No eixo, "2026*" (rótulo curto, para os anos não ficarem inclinados nem sumirem); dicas e tabelas mostram "2026 (parcial)"
+const rotAno = a => anoTxt(a) + (a === 2026 ? " (parcial)" : "");
+const ticksAno = { maxRotation: 0, autoSkipPadding: 4, callback: function(v) { const l = this.getLabelForValue(v); return l === "2026 (parcial)" ? "2026*" : l; } };
+const eixoAnos = { grid: { display: false }, ticks: ticksAno };
+// Eixo logarítmico com marcas e linhas de grade só nas potências de 10
+const eixoLog = extra => ({ type: "logarithmic", ...extra,
+  afterBuildTicks: ax => { ax.ticks = POT10.filter(v => v >= ax.min && v <= ax.max).map(v => ({ value: v })); },
+  ticks: { callback: v => nf(v), maxRotation: 0, autoSkipPadding: 8 } });
+
+// ================= Registro dos gráficos (recriados ao trocar o tema) =================
+const estado = { escala: "linear", modOrigem: "todos", modEixo: "regiao", metrica: "pes" };
+const GRAF = {};        // id -> { criar, tabela, ch }
+const VIS = {};         // id do cartão -> "grafico" | "tabela"
+function registrar(id, criar, tabela) { GRAF[id] = { criar, tabela, ch: null }; }
+function desenhar(id) {
+  const g = GRAF[id]; if (!g) return;
+  if (g.ch) g.ch.destroy();
+  g.ch = g.criar();
+}
+function desenharTodos(semAnimacao) {
+  T = lerTema(); aplicarPadroes();
+  const anim = Chart.defaults.animation;
+  if (semAnimacao) Chart.defaults.animation = false;
+  Object.keys(GRAF).forEach(desenhar);
+  if (semAnimacao) Chart.defaults.animation = anim;
+  Object.keys(VIS).forEach(id => { if (VIS[id] === "tabela") mostrarTabela(id); });
+}
+// Tabela gerada a partir dos dados do gráfico (alternativa ao gráfico; também serve para leitura sem cor)
+function tabelaGrafico(ch, cab, fmt) {
+  const ds = ch.data.datasets.filter(d => !d.semTabela);
+  return `<table><thead><tr><th>${esc(cab)}</th>${ds.map(d => `<th>${esc(d.label)}</th>`).join("")}</tr></thead><tbody>` +
+    ch.data.labels.map((l, i) => `<tr><td>${esc(Array.isArray(l) ? l.join(" ") : l)}</td>${ds.map(d => `<td>${d.data[i] == null ? "–" : fmt(d.data[i])}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+}
+function mostrarTabela(id) {
+  const g = GRAF[id], seg = document.querySelector(`.seg.vis[data-grafico="${id}"]`); if (!seg) return;
+  const card = seg.closest(".card"), caixa = card.querySelector(".tabela-vis");
+  // (os gráficos esperam a fonte para o primeiro desenho; o boxplot não depende do objeto do gráfico)
+  if (!caixa.dataset.fixa && g && g.tabela && (g.ch || id === "box")) caixa.innerHTML = g.tabela(g.ch);
+}
+document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const id = seg.dataset.grafico;
+  if (seg.classList.contains("vis")) {
+    VIS[id] = b.dataset.v;
+    const card = seg.closest(".card"), tab = b.dataset.v === "tabela";
+    card.querySelector(".area-grafico").hidden = tab;
+    card.querySelector(".tabela-vis").hidden = !tab;
+    if (tab) mostrarTabela(id);
+    else if (id === "box") desenhar("box");   // a largura pode ter mudado enquanto a tabela estava à vista
+  } else {
+    estado[seg.dataset.estado] = b.dataset.v;
+    desenhar(id);
+    if (VIS[id] === "tabela") mostrarTabela(id);
+  }
+}));
+
+// ================= Cabeçalho =================
+el("seloData").textContent = "Dados atualizados em " + (D.atualizado || "–");
 (function kpis(){
   const anos = D.eventos.map(e => e.ano);
   const ufs = new Set(D.eventos.map(e => e.uf));
@@ -272,29 +594,30 @@ const totalPes = D.eventos.reduce((s, e) => s + e.pes, 0);
     [Math.min(...anos) + "–" + Math.max(...anos), "período coberto (2026 parcial)"],
     [ne ? pct(ne.soma / totalPes * 100) : "–", "participação do Nordeste nos pés"],
   ];
-  document.getElementById("kpis").innerHTML = items.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  el("kpis").innerHTML = items.map(([v, l], i) => `<div class="kpi${i === 0 ? " destaque" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
 })();
 
-// ---------- linhas ----------
+// ---------- ano parcial ----------
+document.querySelectorAll(".parcial-txt").forEach(e => { e.textContent = "2026* é parcial (dados até " + (D.atualizado || "a última atualização") + ")."; });
+
+// ================= 01. Séries temporais =================
 const anos = [...new Set(D.serie_regiao.map(s => s.ano))].sort((a,b)=>a-b);
-const regioes = [...new Set(D.serie_regiao.map(s => s.regiao))];
-let chLinhas = new Chart(document.getElementById("linhas"), {
+const regioes = REGIOES.filter(r => D.serie_regiao.some(s => s.regiao === r)).concat([...new Set(D.serie_regiao.map(s => s.regiao))].filter(r => !REGIOES.includes(r)));
+registrar("linhas", () => new Chart(el("linhas"), {
   type: "line",
   data: {
-    labels: anos.map(a => anoTxt(a) + (a===2026 ? " (parcial)" : "")),
-    datasets: regioes.map(r => ({
-      label: r, borderColor: REG_COR[r] || "#333", backgroundColor: REG_COR[r] || "#333",
-      data: anos.map(a => { const s = D.serie_regiao.find(x => x.ano===a && x.regiao===r); return s ? s.soma : null; }),
-      tension: 0.25, spanGaps: true, pointRadius: 3
-    }))
+    labels: anos.map(rotAno),
+    datasets: regioes.map(r => ({ label: r, ...linhaSerie(corReg(r)), tension: 0.25, spanGaps: true,
+      data: anos.map(a => { const s = D.serie_regiao.find(x => x.ano===a && x.regiao===r); return s ? s.soma : null; }) }))
   },
-  options: { responsive:true, maintainAspectRatio:false,
-    plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ": " + nf(c.parsed.y) + " pés" } } },
-    scales: { y: { type:"linear", title:{display:true, text:"pés erradicados (soma anual)"}, ticks:{ callback: v => nf(v) } } } }
-});
-document.getElementById("escala").addEventListener("change", e => {
-  chLinhas.options.scales.y.type = e.target.value; chLinhas.update();
-});
+  options: { responsive:true, maintainAspectRatio:false, interaction: { mode: "index", intersect: false },
+    plugins: { mira: true, legend: { labels: { pointStyleWidth: 22 } },
+      tooltip: { itemSort: (a, b) => b.parsed.y - a.parsed.y, callbacks: { label: c => " " + c.dataset.label + ": " + nf(c.parsed.y) + " pés", labelPointStyle: chaveLinha, labelColor: corDaLinha } } },
+    scales: { x: eixoAnos,
+              y: estado.escala === "logarithmic"
+                   ? eixoLog({ title: { display:true, text:"pés erradicados (soma anual, escala log)" } })
+                   : { type: "linear", title: { display:true, text:"pés erradicados (soma anual)" }, ticks: { callback: v => nf(v) } } } }
+}), ch => tabelaGrafico(ch, "Ano", v => nf(v)));
 (function leiaLinhas(){
   const porReg = {};
   D.serie_regiao.forEach(s => { porReg[s.regiao] = (porReg[s.regiao] || 0) + s.soma; });
@@ -303,87 +626,109 @@ document.getElementById("escala").addEventListener("change", e => {
   const pico = D.serie_regiao.filter(s => s.regiao === r1).sort((a,b)=>b.soma-a.soma)[0];
   const n25 = D.eventos.filter(e => e.ano === 2025).length, n26 = D.eventos.filter(e => e.ano === 2026).length;
   const nAntes = D.eventos.filter(e => e.ano <= 2024).length;
-  document.getElementById("leia-linhas").innerHTML = `
+  el("leia-linhas").innerHTML = `
     <p><b>Como ler:</b> cada linha soma, por ano, os pés erradicados nas ocorrências noticiadas de uma região. Na escala linear, lê-se o volume; na logarítmica, cada marca é 10 vezes a anterior e as regiões ficam comparáveis em ritmo de variação, não em tamanho.</p>
     <p><b>Interpretação:</b> o ${r1} concentra ${pct(v1/totalPes*100)} de todos os pés e lidera a soma anual em ${anos.filter(a => { const t = D.serie_regiao.filter(x => x.ano===a).sort((x,y)=>y.soma-x.soma)[0]; return t && t.regiao===r1; }).length} dos ${anos.length} anos com registro. O maior valor anual é ${nf(pico.soma)} pés em ${anoTxt(pico.ano)}${pico.ano===2026?" (ano parcial)":""}. A subida forte de 2024 a 2026 coincide com um salto no número de registros (${nAntes} ocorrências até 2024, ${n25} em 2025 e ${n26} em 2026): parte do crescimento é maior cobertura e coleta, não só mais erradicação. As demais regiões ficam abaixo de ${nf(ordem[1][1])} pés acumulados (${ordem[1][0]}).</p>`;
 })();
 
-// ---------- ano parcial ----------
-document.querySelectorAll(".parcial-txt").forEach(el => { el.textContent = "2026 é parcial (dados até " + (D.atualizado || "a última atualização") + ")."; });
-
-// ---------- série anual: origem e mediana ----------
+// ---------- série anual: origem (barras) e mediana (linha), em dois gráficos ----------
 (function anual(){
   const S = D.serie_anual || [];
   if (!S.length) return;
-  const rot = S.map(s => anoTxt(s.ano) + (s.ano === 2026 ? " (parcial)" : ""));
-  new Chart(document.getElementById("anual"), {
+  const rot = S.map(s => rotAno(s.ano));
+  registrar("anual", () => new Chart(el("anual"), {
+    type: "bar",
     data: { labels: rot, datasets: [
-      { type: "bar", label: "Base do Observatório", data: S.map(s => s.n_base), backgroundColor: "#1d8048", stack: "o", yAxisID: "y", order: 2 },
-      { type: "bar", label: "Busca complementar", data: S.map(s => s.n_compl), backgroundColor: "#a3d1b3", stack: "o", yAxisID: "y", order: 2 },
-      { type: "line", label: "Mediana de pés por ocorrência", data: S.map(s => s.mediana), borderColor: "#c77f12", backgroundColor: "#c77f12",
-        yAxisID: "y2", tension: 0.2, pointRadius: 4, borderWidth: 3, order: 1 }
-    ]},
+      { label: "Base do Observatório", data: S.map(s => s.n_base), backgroundColor: T.verde, ...pilha("x") },
+      { label: "Busca complementar", data: S.map(s => s.n_compl), backgroundColor: T.neutro, ...pilha("x") } ] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { tooltip: { callbacks: {
-        label: c => c.dataset.type === "line" ? "mediana: " + nf(c.parsed.y) + " pés" : c.dataset.label + ": " + c.parsed.y + " ocorrências",
+        label: c => " " + c.dataset.label + ": " + c.parsed.y + " ocorrências",
         footer: it => { const s = S[it[0].dataIndex]; return "total: " + s.n + " ocorrências | soma: " + nf(s.soma) + " pés"; } } } },
-      scales: { y: { stacked: true, title: { display: true, text: "ocorrências" }, ticks: { precision: 0 } },
-                y2: { type: "logarithmic", position: "right", grid: { drawOnChartArea: false },
-                      title: { display: true, text: "mediana de pés (log)" }, ticks: { callback: v => [1,10,100,1000,10000,100000,1000000].includes(v) ? nf(v) : "" } },
-                x: { stacked: true } } }
-  });
-  document.getElementById("tab-anual").innerHTML =
-    "<tr><th>Ano</th><th>Ocorrências</th><th>da base</th><th>da busca complementar</th><th>Soma de pés</th><th>Mediana</th><th>% dos pés</th></tr>" +
-    S.map(s => `<tr><td>${anoTxt(s.ano)}${s.ano===2026?" (parcial)":""}</td><td>${s.n}</td><td>${s.n_base}</td><td>${s.n_compl}</td><td>${nf(s.soma)}</td><td>${nf(s.mediana)}</td><td>${nf(s.soma/totalPes*100,1)}%</td></tr>`).join("");
+      scales: { x: { ...eixoAnos, stacked: true }, y: { stacked: true, title: { display: true, text: "ocorrências" }, ticks: { precision: 0 } } } }
+  }));
+  registrar("anual-med", () => new Chart(el("anual-med"), {
+    type: "line",
+    data: { labels: rot, datasets: [{ label: "Mediana de pés por ocorrência", data: S.map(s => s.mediana), ...linhaSerie(T.azul), tension: 0.2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { mira: true, legend: { display: false }, tooltip: { callbacks: {
+        label: c => " mediana: " + nf(c.parsed.y) + " pés", labelPointStyle: chaveLinha, labelColor: corDaLinha,
+        footer: it => { const s = S[it[0].dataIndex]; return "Q1 a Q3: " + nf(s.q1) + " a " + nf(s.q3) + " pés (" + s.n + (s.n === 1 ? " ocorrência)" : " ocorrências)"); } } } },
+      scales: { x: { ...eixoAnos, offset: true }, y: eixoLog({ title: { display: true, text: "mediana de pés (escala log)" } }) } }
+  }));
+  el("tab-anual").innerHTML =
+    "<thead><tr><th>Ano</th><th>Ocorrências</th><th>da base</th><th>da busca complementar</th><th>Soma de pés</th><th>Mediana</th><th>% dos pés</th></tr></thead><tbody>" +
+    S.map(s => `<tr><td>${anoTxt(s.ano)}${s.ano===2026?" (parcial)":""}</td><td>${s.n}</td><td>${s.n_base}</td><td>${s.n_compl}</td><td>${nf(s.soma)}</td><td>${nf(s.mediana)}</td><td>${nf(s.soma/totalPes*100,1)}%</td></tr>`).join("") + "</tbody>";
   const rec = S.filter(s => s.ano >= 2025), nRec = rec.reduce((a,s)=>a+s.n,0), pRec = rec.reduce((a,s)=>a+s.soma,0);
   const fracos = S.filter(s => s.ano >= 2017 && s.n_compl > s.n_base).map(s => anoTxt(s.ano));
   const med = a => { const s = S.find(x => x.ano === a); return s ? nf(s.mediana) : "–"; };
   const top10 = [...D.eventos].sort((a,b)=>b.pes-a.pes).slice(0,10).reduce((a,e)=>a+e.pes,0);
-  document.getElementById("leia-anual").innerHTML = `
-    <p><b>Como ler:</b> a altura da barra é quantas ocorrências entraram no ano; o verde-claro mostra quantas vieram da busca complementar, feita depois para preencher lacunas. A linha ocre é a mediana de pés por ocorrência, que não se deixa levar por uma única operação gigante.</p>
+  el("leia-anual").innerHTML = `
+    <p><b>Como ler:</b> a altura da barra é quantas ocorrências entraram no ano; o cinza mostra quantas vieram da busca complementar, feita depois para preencher lacunas. A linha, no gráfico ao lado, é a mediana de pés por ocorrência, que não se deixa levar por uma única operação gigante.</p>
     <p><b>Interpretação:</b> ${rec.map(s=>anoTxt(s.ano)).join(" e ")} reúnem ${nRec} das ${D.eventos.length} ocorrências (${pct(nRec/D.eventos.length*100)}) e ${pct(pRec/totalPes*100)} dos pés. Isso reflete sobretudo a coleta: o registro sistemático do Observatório se intensifica nesses anos e notícias antigas se perdem. ${fracos.length ? `Em ${fracos.join(", ")} a busca complementar supera a base, sinal de lacuna de coleta, não de queda real.` : ""} A mediana sobe de ${med(2021)} pés (2021) para ${med(2025)} (2025) e ${med(2026)} (2026): ocorrências maiores, ou maior cobertura das grandes; os dados não separam as duas coisas. As 10 maiores ocorrências somam ${pct(top10/totalPes*100)} de todos os pés, por isso a soma anual oscila tanto.</p>`;
 })();
 
-// ---------- UFs: total e mediana ----------
+// ================= 02. Unidades da Federação =================
 (function totmed(){
   const P = D.porte_uf || [];
   if (!P.length) return;
-  new Chart(document.getElementById("totmed"), {
+  registrar("totmed", () => new Chart(el("totmed"), {
     type: "bar",
     data: { labels: P.map(d => d.uf + " (" + d.n + ")"), datasets: [
-      { label: "Total de pés", data: P.map(d => d.soma), backgroundColor: "#1d8048" },
-      { label: "Mediana por ocorrência", data: P.map(d => d.mediana), backgroundColor: "#c77f12" } ] },
-    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
-      plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ": " + nf(c.parsed.x) + " pés" } } },
-      scales: { x: { type: "logarithmic", title: { display: true, text: "pés (escala log)" },
-                     ticks: { callback: v => [1,10,100,1000,10000,100000,1000000].includes(v) ? nf(v) : "" } } } }
-  });
+      { label: "Total de pés", data: P.map(d => d.soma), backgroundColor: T.verde, borderRadius: 3, maxBarThickness: 12 },
+      { label: "Mediana por ocorrência", data: P.map(d => d.mediana), backgroundColor: T.azul, borderRadius: 3, maxBarThickness: 12 } ] },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, interaction: { mode: "index", axis: "y", intersect: false },
+      plugins: { tooltip: { callbacks: { label: c => " " + c.dataset.label + ": " + nf(c.parsed.x) + " pés" } } },
+      scales: { x: eixoLog({ title: { display: true, text: "pés (escala log)" } }), y: { grid: { display: false } } } }
+  }), ch => tabelaGrafico(ch, "UF (ocorrências)", v => nf(v)));
   const ne = P.filter(d => d.regiao === "Nordeste").reduce((a,d)=>a+d.soma,0);
   const pe = P.find(d => d.uf === "Pernambuco"), ba = P.find(d => d.uf === "Bahia");
   const altoN = [...P].filter(d => d.n >= 5).sort((a,b)=>b.n-a.n);
   const muitoPouco = altoN.filter(d => d.mediana < 1000).map(d => `${d.uf} (${d.n} ocorrências, mediana ${nf(d.mediana)})`);
-  document.getElementById("leia-totmed").innerHTML = `
-    <p><b>Como ler:</b> para cada UF, a barra verde é o total de pés e a ocre a mediana por ocorrência; o número entre parênteses é o de ocorrências. Quando as duas barras estão próximas, a UF tem poucas ocorrências de tamanho parecido; quando a verde é muito maior, o total vem da soma de muitas ocorrências ou de uma operação excepcional.</p>
+  el("leia-totmed").innerHTML = `
+    <p><b>Como ler:</b> para cada UF, a barra verde é o total de pés e a azul, a mediana por ocorrência; o número entre parênteses é o de ocorrências. Quando as duas barras estão próximas, a UF tem poucas ocorrências de tamanho parecido; quando a verde é muito maior, o total vem da soma de muitas ocorrências ou de uma operação excepcional.</p>
     <p><b>Interpretação:</b> o Nordeste soma ${pct(ne/totalPes*100)} dos pés${pe && ba ? `; Pernambuco e Bahia, sozinhos, ${pct((pe.soma+ba.soma)/totalPes*100)}` : ""}. ${muitoPouco.length ? `Há UFs com muitas ocorrências e mediana baixa, ${muitoPouco.join("; ")}: muitos registros, mas de cultivos pequenos.` : ""}</p>`;
 })();
 
-// ---------- modalidade de cultivo ----------
+(function porte(){
+  const P = [...(D.porte_uf || [])].sort((a,b) => (b.grande/b.n - a.grande/a.n) || (b.n - a.n));
+  if (!P.length) return;
+  registrar("porte", () => new Chart(el("porte"), {
+    type: "bar",
+    data: { labels: P.map(d => d.uf), datasets: [
+      { label: "grande (10 mil ou mais)", data: P.map(d => d.grande), backgroundColor: T.porte.grande, ...pilha("y") },
+      { label: "médio (1 mil a 9.999)", data: P.map(d => d.medio), backgroundColor: T.porte.medio, ...pilha("y") },
+      { label: "pequeno (menos de 1 mil)", data: P.map(d => d.pequeno), backgroundColor: T.porte.pequeno, ...pilha("y") } ] },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, interaction: { mode: "index", axis: "y", intersect: false },
+      plugins: { tooltip: { filter: c => c.raw > 0, callbacks: { label: c => " " + c.dataset.label + ": " + c.parsed.x + (c.parsed.x === 1 ? " ocorrência" : " ocorrências") } } },
+      scales: { x: { stacked: true, title: { display: true, text: "ocorrências" }, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false } } } }
+  }), ch => tabelaGrafico(ch, "UF", v => nf(v)));
+  const tot = k => P.reduce((a,d)=>a+d[k],0);
+  const nG = tot("grande"), nP = tot("pequeno"), nM = tot("medio");
+  const g = D.eventos.filter(e => e.pes >= 10000), gNE = g.filter(e => e.regiao === "Nordeste" || e.regiao === "Norte").length;
+  const p = D.eventos.filter(e => e.pes < 1000), pSS = p.filter(e => e.regiao === "Sudeste" || e.regiao === "Sul").length;
+  const mistas = P.filter(d => d.grande > 0 && d.pequeno > 0).map(d => d.uf);
+  el("leia-porte").innerHTML = `
+    <p><b>Como ler:</b> cada barra divide as ocorrências da UF pelo porte. As UFs estão ordenadas pela proporção de ocorrências grandes.</p>
+    <p><b>Interpretação:</b> das ${D.eventos.length} ocorrências, ${nG} são grandes, ${nM} médias e ${nP} pequenas. ${pct(gNE/g.length*100)} das grandes estão no Nordeste ou no Norte; ${pct(pSS/p.length*100)} das pequenas, no Sudeste ou no Sul. São dois regimes diferentes, plantio rural de larga escala e cultivo pequeno, e somá-los numa mesma média esconde essa diferença. ${mistas.length ? `Têm os dois tipos: ${mistas.join(", ")}.` : ""}</p>`;
+})();
+
+// ================= 03. Modalidade de cultivo =================
 (function modalidade(){
   const E = D.eventos;
   if (!E.length || !E[0].mod) return;
-  const M = [["externo", "Externo (a céu aberto)", "#1d8048"], ["indoor", "Indoor ou estufa", "#7a5fd0"], ["misto", "Misto", "#c77f12"], ["nao_informado", "Não informado", "#c3ccc7"]];
+  const M = [["externo", "Externo (a céu aberto)"], ["indoor", "Indoor ou estufa"], ["misto", "Misto"], ["nao_informado", "Não informado"]];
   const de = k => E.filter(e => e.mod === k);
   const quant = (v, q) => { v = [...v].sort((a,b)=>a-b); const i = (v.length-1)*q, b = Math.floor(i); return v.length ? v[b] + ((v[b+1] ?? v[b]) - v[b])*(i-b) : null; };
   const med = k => quant(de(k).map(e => e.pes), .5);
-  const base = lado => ({ borderColor: "#ffffff", borderWidth: { [lado]: 1 }, borderSkipped: false });
   const ext = de("externo"), ind = de("indoor"), nInf = ext.filter(e => e.inf).length;
-  document.getElementById("sub-mod").textContent = `Cada ocorrência foi classificada pela leitura da matéria. "Externo" reúne roça, ilha, caatinga, mata, terreno e quintal; "indoor ou estufa", o cultivo em ambiente protegido; "misto", os dois na mesma operação.`;
-  document.getElementById("tab-mod").innerHTML =
-    "<tr><th>Modalidade</th><th>Ocorrências</th><th>% das ocorrências</th><th>da busca complementar</th><th>Soma de pés</th><th>% dos pés</th><th>Mediana de pés</th><th>Mínimo</th><th>Máximo</th></tr>" +
+  el("sub-mod").textContent = `Cada ocorrência foi classificada pela leitura da matéria. "Externo" reúne roça, ilha, caatinga, mata, terreno e quintal; "indoor ou estufa", o cultivo em ambiente protegido; "misto", os dois na mesma operação.`;
+  el("tab-mod").innerHTML =
+    "<thead><tr><th>Modalidade</th><th>Ocorrências</th><th>% das ocorrências</th><th>da busca complementar</th><th>Soma de pés</th><th>% dos pés</th><th>Mediana de pés</th><th>Mínimo</th><th>Máximo</th></tr></thead><tbody>" +
     M.map(([k, r]) => { const g = de(k), p = g.map(e => e.pes), s = p.reduce((a,b)=>a+b,0);
-      return g.length ? `<tr><td>${r}</td><td>${g.length}</td><td>${nf(g.length/E.length*100,1)}%</td><td>${g.filter(e=>e.compl).length}</td><td>${nf(s)}</td><td>${s/totalPes < .0001 ? "< 0,01" : nf(s/totalPes*100,2)}%</td><td>${nf(med(k))}</td><td>${nf(Math.min(...p))}</td><td>${nf(Math.max(...p))}</td></tr>` : ""; }).join("");
+      return g.length ? `<tr><td>${r}</td><td>${g.length}</td><td>${nf(g.length/E.length*100,1)}%</td><td>${g.filter(e=>e.compl).length}</td><td>${nf(s)}</td><td>${s/totalPes < .0001 ? "< 0,01" : nf(s/totalPes*100,2)}%</td><td>${nf(med(k))}</td><td>${nf(Math.min(...p))}</td><td>${nf(Math.max(...p))}</td></tr>` : ""; }).join("") + "</tbody>";
   const sInd = ind.reduce((a,e)=>a+e.pes,0), cInd = ind.filter(e => e.compl).length;
-  document.getElementById("leia-mod").innerHTML = `
+  el("leia-mod").innerHTML = `
     <p><b>Como ler:</b> a tabela separa duas medidas que contam histórias diferentes, o número de ocorrências e o número de pés. A mediana mostra o tamanho típico de cada modalidade.</p>
     <p><b>Interpretação:</b> o cultivo indoor ou em estufa é ${pct(ind.length/E.length*100)} das ocorrências e ${nf(sInd/totalPes*100,2)}% dos pés: a mediana é de ${nf(med("indoor"))} pés, contra ${nf(med("externo"))} no cultivo externo.</p>
     <p><b>Limites:</b> ${cInd} das ${ind.length} ocorrências indoor vieram da busca complementar, que procurou justamente esse tipo de caso. A proporção entre modalidades descreve esta base, não o conjunto dos plantios do país. Em ${nInf} das ${ext.length} ocorrências externas a fonte não descreve o ambiente, e a classificação foi inferida do contexto, sobretudo a escala e a zona rural.</p>`;
@@ -392,183 +737,193 @@ document.querySelectorAll(".parcial-txt").forEach(el => { el.textContent = "2026
   const filtro = { todos: () => true, base: e => !e.compl, compl: e => e.compl };
   const serie = (k, o) => anosM.map(a => E.filter(e => e.mod === k && e.ano === a && filtro[o](e)).length);
   const opc = (eixo) => ({ responsive: true, maintainAspectRatio: false, indexAxis: eixo, interaction: { mode: "index", axis: eixo, intersect: false },
-    plugins: { legend: { labels: { boxWidth: 14 } }, tooltip: { filter: c => c.raw > 0, callbacks: { label: c => c.dataset.label + ": " + c.raw + (c.raw === 1 ? " ocorrência" : " ocorrências") } } },
-    scales: { x: { stacked: true, ticks: eixo === "y" ? { precision: 0 } : {}, title: { display: eixo === "y", text: "ocorrências" } },
-              y: { stacked: true, ticks: eixo === "x" ? { precision: 0 } : {}, title: { display: eixo === "x", text: "ocorrências" } } } });
-  const gAno = new Chart(document.getElementById("mod-ano"), { type: "bar", options: opc("x"),
-    data: { labels: anosM.map(a => anoTxt(a) + (a === 2026 ? " (parcial)" : "")), datasets: M.map(([k, r, c]) => ({ label: r, data: serie(k, "todos"), backgroundColor: c, ...base("top") })) } });
-  document.getElementById("mod-origem").addEventListener("change", ev => {
-    M.forEach(([k], i) => { gAno.data.datasets[i].data = serie(k, ev.target.value); }); gAno.update();
-  });
+    plugins: { tooltip: { filter: c => c.raw > 0, callbacks: { label: c => " " + c.dataset.label + ": " + c.raw + (c.raw === 1 ? " ocorrência" : " ocorrências") } } },
+    scales: { x: { stacked: true, grid: { display: eixo === "y" }, ticks: eixo === "y" ? { precision: 0 } : ticksAno, title: { display: eixo === "y", text: "ocorrências" } },
+              y: { stacked: true, grid: { display: eixo === "x" }, ticks: eixo === "x" ? { precision: 0 } : {}, title: { display: eixo === "x", text: "ocorrências" } } } });
+  registrar("mod-ano", () => new Chart(el("mod-ano"), { type: "bar", options: opc("x"),
+    data: { labels: anosM.map(rotAno),
+            datasets: M.map(([k, r]) => ({ label: r, data: serie(k, estado.modOrigem), backgroundColor: T.mod[k], ...pilha("x") })) } }),
+    ch => tabelaGrafico(ch, "Ano", v => nf(v)));
   const indBase = ind.filter(e => !e.compl);
-  document.getElementById("leia-mod-ano").innerHTML = `
+  el("leia-mod-ano").innerHTML = `
     <p><b>Como ler:</b> cada barra soma as ocorrências do ano, divididas por modalidade. O seletor separa a coleta regular do Observatório da busca complementar.</p>
     <p><b>Interpretação:</b> o gráfico não permite afirmar que o cultivo indoor cresceu. Sem a busca complementar, ${indBase.length === 1 ? "resta 1 ocorrência indoor" : `restam ${indBase.length} ocorrências indoor`} (${[...new Set(indBase.map(e => anoTxt(e.ano)))].sort().join(" e ")}), número pequeno demais para uma tendência.</p>`;
 
   const porteDe = e => e.pes >= 10000 ? "grande" : e.pes >= 1000 ? "médio" : "pequeno";
-  const eixos = { regiao: [["Nordeste", "Norte", "Sudeste", "Sul", "Centro-Oeste"], e => e.regiao], porte: [["pequeno", "médio", "grande"], porteDe] };
+  const eixos = { regiao: [REGIOES, e => e.regiao], porte: [["pequeno", "médio", "grande"], porteDe] };
   const monta = x => ({ labels: eixos[x][0].map(g => `${g} (${E.filter(e => eixos[x][1](e) === g).length})`),
-    datasets: M.map(([k, r, c]) => ({ label: r, backgroundColor: c, ...base("right"), data: eixos[x][0].map(g => E.filter(e => e.mod === k && eixos[x][1](e) === g).length) })) });
-  const gReg = new Chart(document.getElementById("mod-reg"), { type: "bar", options: opc("y"), data: monta("regiao") });
-  document.getElementById("mod-eixo").addEventListener("change", ev => { gReg.data = monta(ev.target.value); gReg.update(); });
+    datasets: M.map(([k, r]) => ({ label: r, backgroundColor: T.mod[k], ...pilha("y"), data: eixos[x][0].map(g => E.filter(e => e.mod === k && eixos[x][1](e) === g).length) })) });
+  registrar("mod-reg", () => new Chart(el("mod-reg"), { type: "bar", options: opc("y"), data: monta(estado.modEixo) }),
+    ch => tabelaGrafico(ch, estado.modEixo === "porte" ? "Porte (ocorrências)" : "Região (ocorrências)", v => nf(v)));
   const ss = ind.filter(e => e.regiao === "Sudeste" || e.regiao === "Sul").length, nn = ext.filter(e => e.regiao === "Nordeste" || e.regiao === "Norte").length;
   const indPeq = ind.filter(e => e.pes < 1000).length, g = E.filter(e => e.pes >= 10000), gExt = g.filter(e => e.mod === "externo").length;
-  document.getElementById("leia-mod-reg").innerHTML = `
+  el("leia-mod-reg").innerHTML = `
     <p><b>Como ler:</b> cada barra é uma região ou um porte, com o total de ocorrências entre parênteses.</p>
     <p><b>Interpretação:</b> ${ss} das ${ind.length} ocorrências indoor estão no Sudeste ou no Sul; ${nn} das ${ext.length} externas, no Nordeste ou no Norte. ${indPeq === ind.length ? "Todas as ocorrências indoor têm" : `${indPeq} das ${ind.length} ocorrências indoor têm`} menos de 1 mil pés, e ${gExt} das ${g.length} ocorrências de 10 mil pés ou mais são externas. A busca complementar se concentrou em Sudeste e Sul, o que acentua esse contraste.</p>`;
 })();
 
-// ---------- porte das ocorrências por UF ----------
-(function porte(){
-  const P = [...(D.porte_uf || [])].sort((a,b) => (b.grande/b.n - a.grande/a.n) || (b.n - a.n));
-  if (!P.length) return;
-  new Chart(document.getElementById("porte"), {
-    type: "bar",
-    data: { labels: P.map(d => d.uf), datasets: [
-      { label: "grande (10 mil ou mais)", data: P.map(d => d.grande), backgroundColor: "#1d8048" },
-      { label: "médio (1 mil a 9.999)", data: P.map(d => d.medio), backgroundColor: "#6db58a" },
-      { label: "pequeno (menos de 1 mil)", data: P.map(d => d.pequeno), backgroundColor: "#c3dccb" } ] },
-    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
-      plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ": " + c.parsed.x + " ocorrências" } } },
-      scales: { x: { stacked: true, title: { display: true, text: "ocorrências" }, ticks: { precision: 0 } }, y: { stacked: true } } }
-  });
-  const tot = k => P.reduce((a,d)=>a+d[k],0);
-  const nG = tot("grande"), nP = tot("pequeno"), nM = tot("medio");
-  const g = D.eventos.filter(e => e.pes >= 10000), gNE = g.filter(e => e.regiao === "Nordeste" || e.regiao === "Norte").length;
-  const p = D.eventos.filter(e => e.pes < 1000), pSS = p.filter(e => e.regiao === "Sudeste" || e.regiao === "Sul").length;
-  const mistas = P.filter(d => d.grande > 0 && d.pequeno > 0).map(d => d.uf);
-  document.getElementById("leia-porte").innerHTML = `
-    <p><b>Como ler:</b> cada barra divide as ocorrências da UF pelo porte. As UFs estão ordenadas pela proporção de ocorrências grandes.</p>
-    <p><b>Interpretação:</b> das ${D.eventos.length} ocorrências, ${nG} são grandes, ${nM} médias e ${nP} pequenas. ${pct(gNE/g.length*100)} das grandes estão no Nordeste ou no Norte; ${pct(pSS/p.length*100)} das pequenas, no Sudeste ou no Sul. São dois regimes diferentes, plantio rural de larga escala e cultivo pequeno, e somá-los numa mesma média esconde essa diferença. ${mistas.length ? `Têm os dois tipos: ${mistas.join(", ")}.` : ""}</p>`;
-})();
-
-// ---------- barras ----------
+// ================= 04. Intensidade e distribuição =================
 const ufsAll = Object.keys(D.populacao).map(uf => {
   const d = D.desc_uf.find(x => x.chave === uf) || {};
   return { uf, pes100: d.pes_100k || 0, ocor100: d.ocor_100k || 0, n: d.n || 0, soma: d.soma || 0 };
 }).sort((a,b)=> b.pes100 - a.pes100);
-let chBarras = new Chart(document.getElementById("barras"), {
-  type: "bar",
-  data: { labels: ufsAll.map(u => u.uf), datasets: [{ label: "pés por 100 mil hab.", data: ufsAll.map(u => u.pes100), backgroundColor: "#1d8048" }] },
-  options: { indexAxis: "y", responsive:true, maintainAspectRatio:false,
-    plugins: { legend:{display:false}, tooltip: { callbacks: { label: c => nf(c.parsed.x, c.chart.data.datasets[0].label.startsWith("pés") ? 0 : 3), afterLabel: c => { const u = c.chart.$ufs[c.dataIndex]; return "ocorrências: " + u.n + " | pés: " + nf(u.soma); } } } },
-    scales: { x: { title:{display:true, text:"pés por 100 mil habitantes"}, ticks:{ callback: v => nf(v) } } } }
-});
-chBarras.$ufs = ufsAll;
-document.getElementById("metrica").addEventListener("change", e => {
-  const pes = e.target.value === "pes";
+registrar("barras", () => {
+  const pes = estado.metrica === "pes";
   const arr = [...ufsAll].sort((a,b)=> pes ? b.pes100 - a.pes100 : b.ocor100 - a.ocor100);
-  chBarras.$ufs = arr;
-  chBarras.data.labels = arr.map(u => u.uf);
-  chBarras.data.datasets[0].label = pes ? "pés por 100 mil hab." : "ocorrências por 100 mil hab.";
-  chBarras.data.datasets[0].data = arr.map(u => pes ? u.pes100 : u.ocor100);
-  chBarras.options.scales.x.title.text = pes ? "pés por 100 mil habitantes" : "ocorrências por 100 mil habitantes";
-  chBarras.update();
-});
+  const ch = new Chart(el("barras"), {
+    type: "bar",
+    data: { labels: arr.map(u => u.uf), datasets: [{ label: pes ? "pés por 100 mil hab." : "ocorrências por 100 mil hab.", data: arr.map(u => pes ? u.pes100 : u.ocor100), backgroundColor: T.verde, borderRadius: 4, maxBarThickness: 16 }] },
+    options: { indexAxis: "y", responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip: { callbacks: { label: c => " " + nf(c.parsed.x, pes ? 0 : 3) + (pes ? " pés por 100 mil hab." : " ocorrências por 100 mil hab."), afterLabel: c => { const u = arr[c.dataIndex]; return "ocorrências: " + u.n + " | pés: " + nf(u.soma); } } } },
+      scales: { x: { title:{display:true, text: pes ? "pés por 100 mil habitantes" : "ocorrências por 100 mil habitantes"}, ticks:{ callback: v => nf(v, pes ? 0 : 2) } }, y: { grid: { display: false } } } }
+  });
+  ch.$ufs = arr;
+  return ch;
+}, ch => `<table><thead><tr><th>UF</th><th>Pés por 100 mil hab.</th><th>Ocorrências por 100 mil hab.</th><th>Ocorrências</th><th>Pés</th></tr></thead><tbody>` +
+  ch.$ufs.map(u => `<tr><td>${esc(u.uf)}</td><td>${nf(u.pes100)}</td><td>${nf(u.ocor100, 3)}</td><td>${u.n}</td><td>${nf(u.soma)}</td></tr>`).join("") + "</tbody></table>");
 (function leiaBarras(){
   const top = ufsAll.slice(0, 3);
   const zero = ufsAll.filter(u => u.n === 0).map(u => u.uf);
   const porOcor = [...ufsAll].sort((a,b)=> b.ocor100 - a.ocor100).slice(0, 3);
-  document.getElementById("leia-barras").innerHTML = `
+  el("leia-barras").innerHTML = `
     <p><b>Como ler:</b> a barra divide o total de pés erradicados da UF pela sua população residente (IBGE, Censo 2022) e multiplica por 100 mil. É uma medida de intensidade relativa: corrige o fato de UFs populosas terem mais de tudo. A segunda métrica faz o mesmo com o número de ocorrências.</p>
     <p><b>Interpretação:</b> ${top.map(u => `${u.uf} (${nf(u.pes100)} pés/100 mil hab., ${u.n} ocorrências)`).join(", ")} lideram. Em ocorrências por habitante o ranking muda: ${porOcor.map(u => `${u.uf} (${nf(u.ocor100,2)})`).join(", ")}, porque UFs pouco populosas sobem com poucos casos. ${zero.length} UFs não têm ocorrência na base (${zero.join(", ")}): isso é ausência de registro, não ausência de plantio.</p>`;
 })();
 
-// ---------- boxplot (SVG) ----------
+// ---------- boxplot (SVG; cores pelo CSS, acompanham o tema) ----------
 (function boxplot(){
   const items = D.desc_uf.filter(d => d.n >= 3).sort((a,b)=> b.mediana - a.mediana);
-  const W = 760, rowH = 34, left = 110, right = 60, top = 24;
-  const H = top + items.length * rowH + 36;
+  const svg = el("box");
   const lg = v => Math.log10(v);
   const lo = Math.min(...items.map(d => lg(d.min))) - 0.2;
   const hi = Math.max(...items.map(d => lg(d.max))) + 0.2;
-  const X = v => left + (lg(v) - lo) / (hi - lo) * (W - left - right);
-  const svg = document.getElementById("box");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  let s = "";
-  for (let p = Math.ceil(lo); p <= Math.floor(hi); p++) {
-    const x = left + (p - lo) / (hi - lo) * (W - left - right);
-    s += `<line x1="${x}" x2="${x}" y1="${top-6}" y2="${H-26}" stroke="var(--line)"/>`;
-    s += `<text x="${x}" y="${H-10}" text-anchor="middle">${nf(Math.pow(10,p))}</text>`;
+  const curto = v => v >= 1e6 ? nf(v / 1e6) + " mi" : v >= 1e3 ? nf(v / 1e3) + " mil" : nf(v);
+  const medir = document.createElement("canvas").getContext("2d");
+  let larguraFeita = 0;
+  // Desenhado na largura real do cartão (escala 1:1), para o texto ficar do tamanho do resto da página
+  function desenharBox() {
+    const W = Math.round(svg.getBoundingClientRect().width);
+    if (W < 200) return;            // cartão oculto (vista em tabela): desenha quando voltar
+    larguraFeita = W;
+    const estreito = W < 520;
+    medir.font = `500 ${estreito ? 11.5 : 12}px ${FONTE}`;
+    const left = Math.ceil(Math.max(...items.map(d => medir.measureText(d.chave).width))) + 16;
+    const right = 46, top = 14, rowH = estreito ? 34 : 48, base = 34;
+    const H = top + items.length * rowH + base;
+    const X = v => left + (lg(v) - lo) / (hi - lo) * (W - left - right);
+    const porDecada = (W - left - right) / (hi - lo);
+    const passo = porDecada >= 46 ? 1 : 2;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("height", H);
+    svg.classList.toggle("estreito", estreito);
+    let s = "";
+    for (let p = Math.ceil(lo); p <= Math.floor(hi); p++) {
+      const x = X(Math.pow(10, p));
+      s += `<line class="bx-grade" x1="${x}" x2="${x}" y1="${top - 4}" y2="${H - base + 6}"/>`;
+      if (p % passo === 0) s += `<text x="${x}" y="${H - 10}" text-anchor="middle">${porDecada >= 64 ? nf(Math.pow(10, p)) : curto(Math.pow(10, p))}</text>`;
+    }
+    items.forEach((d, i) => {
+      const y = top + i * rowH + rowH / 2, a = estreito ? 7 : 9;
+      s += `<g class="bx-linha"><title>${esc(d.chave)}: ${d.n} ocorrências · mediana ${nf(d.mediana)} pés · Q1 ${nf(d.q1)} · Q3 ${nf(d.q3)} · mínimo ${nf(d.min)} · máximo ${nf(d.max)}</title>`;
+      s += `<rect class="bx-alvo" x="0" y="${y - rowH / 2 + 1}" width="${W}" height="${rowH - 2}" rx="6"/>`;
+      s += `<text class="bx-uf" x="${left - 10}" y="${y + 4}" text-anchor="end">${esc(d.chave)}</text>`;
+      s += `<line class="bx-bigode" x1="${X(d.min)}" x2="${X(d.max)}" y1="${y}" y2="${y}"/>`;
+      s += `<line class="bx-bigode" x1="${X(d.min)}" x2="${X(d.min)}" y1="${y - 6}" y2="${y + 6}"/>`;
+      s += `<line class="bx-bigode" x1="${X(d.max)}" x2="${X(d.max)}" y1="${y - 6}" y2="${y + 6}"/>`;
+      s += `<rect class="bx-caixa" x="${X(d.q1)}" y="${y - a}" width="${Math.max(2, X(d.q3) - X(d.q1))}" height="${2 * a}" rx="3"/>`;
+      s += `<line class="bx-med" x1="${X(d.mediana)}" x2="${X(d.mediana)}" y1="${y - a}" y2="${y + a}"/>`;
+      s += `<text class="bx-n" x="${W - right + 8}" y="${y + 4}">n=${d.n}</text></g>`;
+    });
+    svg.innerHTML = s;
   }
-  items.forEach((d, i) => {
-    const y = top + i * rowH + rowH/2;
-    s += `<text x="${left-8}" y="${y+4}" text-anchor="end">${d.chave}</text>`;
-    s += `<line x1="${X(d.min)}" x2="${X(d.max)}" y1="${y}" y2="${y}" stroke="#888"/>`;
-    s += `<line x1="${X(d.min)}" x2="${X(d.min)}" y1="${y-6}" y2="${y+6}" stroke="#888"/>`;
-    s += `<line x1="${X(d.max)}" x2="${X(d.max)}" y1="${y-6}" y2="${y+6}" stroke="#888"/>`;
-    s += `<rect x="${X(d.q1)}" y="${y-9}" width="${Math.max(2, X(d.q3)-X(d.q1))}" height="18" fill="#1d804833" stroke="#1d8048"/>`;
-    s += `<line x1="${X(d.mediana)}" x2="${X(d.mediana)}" y1="${y-9}" y2="${y+9}" stroke="#1d8048" stroke-width="2"/>`;
-    s += `<text x="${W-right+6}" y="${y+4}">n=${d.n}</text>`;
+  let espera;
+  window.addEventListener("resize", () => {
+    clearTimeout(espera);
+    espera = setTimeout(() => { if (Math.abs(svg.getBoundingClientRect().width - larguraFeita) > 4) desenharBox(); }, 150);
   });
-  svg.innerHTML = s;
+  GRAF.box = { criar: () => { desenharBox(); return null; }, ch: null, tabela: () => `<table><thead><tr><th>UF</th><th>n</th><th>mínimo</th><th>Q1</th><th>mediana</th><th>Q3</th><th>máximo</th></tr></thead><tbody>` +
+    items.map(d => `<tr><td>${esc(d.chave)}</td><td>${d.n}</td><td>${nf(d.min)}</td><td>${nf(d.q1)}</td><td>${nf(d.mediana)}</td><td>${nf(d.q3)}</td><td>${nf(d.max)}</td></tr>`).join("") + "</tbody></table>" };
 
   const maior = items[0];
   const amplo = [...items].sort((a,b)=> (b.max/b.min) - (a.max/a.min))[0];
   const pequenos = items.filter(d => d.mediana < 1000).map(d => d.chave);
   const grandes = items.filter(d => d.mediana >= 10000).map(d => d.chave);
-  document.getElementById("leia-box").innerHTML = `
+  el("leia-box").innerHTML = `
     <p><b>Como ler:</b> cada linha é uma UF. A caixa vai do primeiro ao terceiro quartil, ou seja, contém a metade central das ocorrências; a linha verde mais grossa é a mediana (ocorrência típica); os bigodes vão da menor à maior ocorrência. O eixo é logarítmico: cada marca vale 10 vezes a anterior, por isso uma caixa larga indica ocorrências de tamanhos muito diferentes.</p>
     <p><b>Interpretação:</b> ${maior.chave} tem a maior mediana (${nf(maior.mediana)} pés por ocorrência). ${amplo.chave} tem a maior amplitude: do mínimo de ${nf(amplo.min)} ao máximo de ${nf(amplo.max)} pés, uma razão de ${nf(amplo.max/amplo.min)} vezes. Há dois perfis claros: UFs com mediana acima de 10 mil pés (${grandes.join(", ")}) e UFs com mediana abaixo de mil (${pequenos.join(", ")}), onde predominam estufas e plantios domésticos. Isso é tanto diferença real de modalidade quanto diferença de base de coleta.</p>`;
 })();
 
-// ---------- dispersao + regressao (ano x log10 pes) ----------
+// ================= 05. Tendência e população =================
 const jit = (i) => ((i * 9301 + 49297) % 233280) / 233280 * 0.6 - 0.3;
-const pontos = {};
+// Três grupos no máximo num gráfico de dispersão: Nordeste e Norte com a cor da região; as demais em cinza
+const GRUPOS = [["Nordeste", e => e.regiao === "Nordeste"], ["Norte", e => e.regiao === "Norte"], ["Sudeste, Sul e Centro-Oeste", e => e.regiao !== "Nordeste" && e.regiao !== "Norte"]];
+const pontosDisp = GRUPOS.map(() => []);
 D.eventos.filter(e => e.ano >= 2017 && e.pes > 0).forEach((e, i) => {
-  (pontos[e.regiao] = pontos[e.regiao] || []).push({ x: e.ano + jit(i), y: Math.log10(e.pes), uf: e.uf, pes: e.pes, ano: e.ano });
+  const k = GRUPOS.findIndex(([, f]) => f(e));
+  pontosDisp[k].push({ x: e.ano + jit(i), y: Math.log10(e.pes), uf: e.uf, pes: e.pes, ano: e.ano });
 });
 const reg = inf.ols_ano_log10_pes_pooled;
-const dsDisp = Object.keys(pontos).map(r => ({ label: r, data: pontos[r], backgroundColor: REG_COR[r] || "#333", pointRadius: 4 }));
-if (reg) dsDisp.push({ label: "regressão (todas)", type: "line", data: [{x:2017, y: reg.intercept + reg.slope*2017},{x:2026, y: reg.intercept + reg.slope*2026}], borderColor:"#000", borderWidth:2, pointRadius:0, borderDash:[6,4] });
-new Chart(document.getElementById("dispersao"), {
-  type: "scatter",
-  data: { datasets: dsDisp },
-  options: { responsive:true, maintainAspectRatio:false,
-    plugins: { tooltip: { callbacks: { label: c => c.dataset.label === "regressão (todas)" ? "" : (c.raw.uf + " " + anoTxt(c.raw.ano) + ": " + nf(c.raw.pes) + " pés") } } },
-    scales: { x: { min: 2016.5, max: 2026.5, title:{display:true, text:"ano"},
-                   afterBuildTicks: ax => { ax.ticks = []; for (let y = 2017; y <= 2026; y++) ax.ticks.push({ value: y }); },
-                   ticks:{ autoSkip:false, callback: v => anoTxt(v) } },
-              y: { title:{display:true, text:"log10(pés)"}, ticks:{ callback: v => Number.isInteger(v) ? v + " (" + nf(Math.pow(10,v)) + ")" : "" } } } }
+registrar("dispersao", () => {
+  const ds = GRUPOS.map(([nome], k) => ({ label: nome, data: pontosDisp[k], pointStyle: "circle", backgroundColor: k < 2 ? corReg(nome) : T.neutro,
+    pointRadius: 4, pointHoverRadius: 6, borderColor: T.sup, borderWidth: 1.5, order: 3 - k }));
+  if (reg) ds.push({ label: "regressão (todas)", type: "line", pointStyle: "line", data: [{x:2017, y: reg.intercept + reg.slope*2017},{x:2026, y: reg.intercept + reg.slope*2026}], borderColor: T.reta, borderWidth: 2, pointRadius: 0, borderDash: [6,4], order: 0 });
+  return new Chart(el("dispersao"), {
+    type: "scatter",
+    data: { datasets: ds },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex } },   // ordem fixa (a ordem de desenho é outra: cinza por cima)
+        tooltip: { filter: c => c.dataset.type !== "line", callbacks: { label: c => " " + c.raw.uf + " " + anoTxt(c.raw.ano) + ": " + nf(c.raw.pes) + " pés" } } },
+      scales: { x: { min: 2016.5, max: 2026.5, title:{display:true, text:"ano"}, grid: { display: false },
+                     afterBuildTicks: ax => { ax.ticks = []; for (let y = 2017; y <= 2026; y++) ax.ticks.push({ value: y }); },
+                     ticks:{ maxRotation: 0, autoSkipPadding: 6, callback: v => anoTxt(v) } },
+                y: { title:{display:true, text:"log10(pés)"}, ticks:{ callback: v => Number.isInteger(v) ? v + " (" + nf(Math.pow(10,v)) + ")" : "" } } } }
+  });
 });
 (function leiaDisp(){
   if (!reg) return;
   const taxa = (Math.pow(10, reg.slope) - 1) * 100;
   const tend = inf.tendencia_log10_pes_ano_por_regiao || {};
   const sig = Object.entries(tend).filter(([,t]) => t.p < 0.05).map(([r]) => r);
-  document.getElementById("leia-disp").innerHTML = `
+  el("leia-disp").innerHTML = `
     <p><b>Como ler:</b> cada ponto é uma ocorrência; o eixo vertical é o logaritmo dos pés (3 = mil, 4 = 10 mil, 5 = 100 mil), o que evita que as maiores operações escondam as demais. A reta é a regressão linear de log10(pés) sobre o ano: a inclinação é a variação média anual do tamanho de uma ocorrência; R² é a fração da variação explicada pelo ano; p é a chance de uma inclinação assim surgir sem tendência real.</p>
-    <p><b>Interpretação:</b> inclinação ${nf(reg.slope,3)} por ano, o que equivale a ${taxa>=0?"+":""}${nf(taxa)}% ao ano no tamanho típico das ocorrências entre 2017 e 2026 (n = ${reg.n}). R² = ${nf(reg.r2,3)}: o ano explica só ${pct(reg.r2*100)} da variação, ou seja, o tamanho de uma ocorrência depende muito mais de onde ela ocorre do que de quando. p = ${pv(reg.p)}, mas as ocorrências não são independentes (mesma operação, mesma UF, mesma base de coleta), então esse p é otimista. ${sig.length ? "Por região, a tendência é significativa a 5% em: " + sig.join(", ") + "." : "Separando por região, nenhuma tendência é significativa a 5%."} Leitura prudente: há um sinal fraco de ocorrências maiores ao longo do tempo, não uma prova.</p>`;
+    <p><b>Interpretação:</b> inclinação ${nf(reg.slope,3)} por ano, o que equivale a ${taxa>=0?"+":""}${nf(taxa)}% ao ano no tamanho típico das ocorrências entre 2017 e 2026 (n = ${reg.n}). R² = ${nf(reg.r2,3)}: o ano explica só ${pct(reg.r2*100)} da variação, ou seja, o tamanho de uma ocorrência depende muito mais de onde ela ocorre do que de quando. ${pEq(reg.p)}, mas as ocorrências não são independentes (mesma operação, mesma UF, mesma base de coleta), então esse p é otimista. ${sig.length ? "Por região, a tendência é significativa a 5% em: " + sig.join(", ") + "." : "Separando por região, nenhuma tendência é significativa a 5%."} Leitura prudente: há um sinal fraco de ocorrências maiores ao longo do tempo, não uma prova.</p>`;
 })();
 
-// ---------- populacao x pes ----------
 const popPts = D.desc_uf.filter(d => d.pop && d.soma > 0).map(d => ({ x: Math.log10(d.pop), y: Math.log10(d.soma), uf: d.chave, pes: d.soma, pop: d.pop }));
 const ols2 = inf.ols_log_pop_vs_log_pes_uf;
-const dsPop = [{ label: "UFs", data: popPts, backgroundColor: "#1d8048", pointRadius: 5 }];
-if (ols2 && popPts.length) {
-  const xs = popPts.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
-  dsPop.push({ label: "regressão", type:"line", data:[{x:x0, y: ols2.intercept + ols2.slope*x0},{x:x1,y: ols2.intercept + ols2.slope*x1}], borderColor:"#000", borderDash:[6,4], pointRadius:0 });
-}
-new Chart(document.getElementById("popx"), {
-  type: "scatter",
-  data: { datasets: dsPop },
-  options: { responsive:true, maintainAspectRatio:false,
-    plugins: { tooltip: { callbacks: { label: c => c.dataset.label === "regressão" ? "" : (c.raw.uf + ": " + nf(c.raw.pes) + " pés; pop. " + nf(c.raw.pop)) } } },
-    scales: { x: { title:{display:true, text:"população em 2022, em milhões (escala log)"}, ticks:{ callback: v => nf(Math.pow(10,v)/1e6, 1) } },
-              y: { title:{display:true, text:"log10(pés erradicados)"}, ticks:{ callback: v => Number.isInteger(v) ? nf(Math.pow(10,v)) : "" } } } }
-});
+const MARCAS_POP = [0.5, 1, 2, 5, 10, 20, 50].map(m => Math.log10(m * 1e6));
+registrar("popx", () => {
+  const ds = [{ label: "UFs", data: popPts, backgroundColor: T.verde, pointRadius: 5, pointHoverRadius: 7, borderColor: T.sup, borderWidth: 2 }];
+  if (ols2 && popPts.length) {
+    const xs = popPts.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    ds.push({ label: "regressão", type: "line", data: [{x:x0, y: ols2.intercept + ols2.slope*x0},{x:x1, y: ols2.intercept + ols2.slope*x1}], borderColor: T.reta, borderWidth: 2, borderDash: [6,4], pointRadius: 0, semTabela: true });
+  }
+  return new Chart(el("popx"), {
+    type: "scatter",
+    data: { datasets: ds },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { display: false }, tooltip: { filter: c => c.dataset.type !== "line", callbacks: { label: c => " " + c.raw.uf + ": " + nf(c.raw.pes) + " pés; pop. " + nf(c.raw.pop) } } },
+      // marcas em valores redondos de população (0,5 a 50 milhões); no eixo vertical, só as potências de 10
+      scales: { x: { min: Math.log10(0.5e6) - 0.06, max: Math.log10(50e6) + 0.06, title:{display:true, text:"população em 2022, em milhões (escala log)"},
+                     afterBuildTicks: ax => { ax.ticks = MARCAS_POP.filter(v => v >= ax.min && v <= ax.max).map(v => ({ value: v })); },
+                     ticks:{ maxRotation: 0, autoSkipPadding: 6, callback: v => { const m = Math.pow(10, v) / 1e6; return nf(m, m < 1 ? 1 : 0); } } },
+                y: { title:{display:true, text:"pés erradicados (escala log)"},
+                     afterBuildTicks: ax => { ax.ticks = []; for (let p = Math.ceil(ax.min); p <= Math.floor(ax.max); p++) ax.ticks.push({ value: p }); },
+                     ticks:{ callback: v => nf(Math.pow(10,v)) } } } }
+  });
+}, () => `<table><thead><tr><th>UF</th><th>População (2022)</th><th>Pés erradicados</th></tr></thead><tbody>` +
+  [...popPts].sort((a,b) => b.pop - a.pop).map(p => `<tr><td>${esc(p.uf)}</td><td>${nf(p.pop)}</td><td>${nf(p.pes)}</td></tr>`).join("") + "</tbody></table>");
 (function leiaPop(){
   const p = inf.pearson_log_pop_vs_log_pes_uf;
   if (!p || !ols2) return;
   const res = popPts.map(q => ({ uf: q.uf, r: q.y - (ols2.intercept + ols2.slope * q.x) })).sort((a,b)=>b.r-a.r);
   const acima = res.slice(0,2).map(r => r.uf), abaixo = res.slice(-2).map(r => r.uf);
-  document.getElementById("leia-pop").innerHTML = `
+  el("leia-pop").innerHTML = `
     <p><b>Como ler:</b> cada ponto é uma UF; os dois eixos estão em logaritmo. A inclinação da reta é uma elasticidade: quanto por cento os pés erradicados aumentam quando a população aumenta 1%. O r de Pearson mede a força da associação linear entre os dois logaritmos (de −1 a 1).</p>
-    <p><b>Interpretação:</b> r = ${nf(p.r,3)} com p = ${pv(p.p)} (n = ${p.n} UFs): associação positiva fraca e não significativa a 5%. Inclinação ${nf(ols2.slope,2)}: cada 1% a mais de população associa-se a cerca de ${nf(ols2.slope,2)}% a mais de pés, com R² = ${nf(ols2.r2,2)}. Ou seja, o tamanho da população explica pouco a erradicação: ${acima.join(" e ")} ficam muito acima da reta (erradicam muito mais do que o esperado pelo tamanho) e ${abaixo.join(" e ")} muito abaixo. A geografia da erradicação segue as zonas de cultivo, não a demografia.</p>`;
+    <p><b>Interpretação:</b> r = ${nf(p.r,3)} com ${pEq(p.p)} (n = ${p.n} UFs): associação positiva fraca e não significativa a 5%. Inclinação ${nf(ols2.slope,2)}: cada 1% a mais de população associa-se a cerca de ${nf(ols2.slope,2)}% a mais de pés, com R² = ${nf(ols2.r2,2)}. Ou seja, o tamanho da população explica pouco a erradicação: ${acima.join(" e ")} ficam muito acima da reta (erradicam muito mais do que o esperado pelo tamanho) e ${abaixo.join(" e ")} muito abaixo. A geografia da erradicação segue as zonas de cultivo, não a demografia.</p>`;
 })();
 
-// ---------- inferencia (texto) ----------
+// ================= 06. Estatística inferencial (texto) =================
 (function infer(){
   let h = "";
   const tend = inf.tendencia_log10_pes_ano_por_regiao || {};
@@ -577,49 +932,49 @@ new Chart(document.getElementById("popx"), {
   for (const r of Object.keys(tend)) {
     const t = tend[r];
     const dir = t.slope > 0 ? "aumento" : "queda";
-    h += `<li>${r}: ${dir} de ${nf(Math.abs(Math.pow(10, t.slope)-1)*100)}% ao ano (inclinação ${nf(t.slope,3)}), R² = ${nf(t.r2,3)}, p = ${pv(t.p)}, n = ${t.n}</li>`;
+    h += `<li>${r}: ${dir} de ${nf(Math.abs(Math.pow(10, t.slope)-1)*100)}% ao ano (inclinação ${nf(t.slope,3)}), R² = ${nf(t.r2,3)}, ${pEq(t.p)}, n = ${t.n}</li>`;
   }
   h += "</ul>";
   const regs = Object.entries(tend);
   const maisForte = regs.sort((a,b)=>a[1].p-b[1].p)[0];
-  h += `<p><b>Interpretação:</b> ${maisForte[1].p < 0.05 ? "a tendência é significativa a 5% em " + regs.filter(r => r[1].p < 0.05).map(r => r[0]).join(", ") + ". A mais forte é " : "nenhuma região tem tendência significativa a 5%. A mais próxima é "}${maisForte[0]} (p = ${pv(maisForte[1].p)}), mas com R² baixo: o ano explica pouco. Os R² pequenos significam que, dentro de cada região, ocorrências grandes e pequenas convivem em todos os anos.</p>`;
+  h += `<p><b>Interpretação:</b> ${maisForte[1].p < 0.05 ? "a tendência é significativa a 5% em " + regs.filter(r => r[1].p < 0.05).map(r => r[0]).join(", ") + ". A mais forte é " : "nenhuma região tem tendência significativa a 5%. A mais próxima é "}${maisForte[0]} (${pEq(maisForte[1].p)}), mas com R² baixo: o ano explica pouco. Os R² pequenos significam que, dentro de cada região, ocorrências grandes e pequenas convivem em todos os anos.</p>`;
 
   const soma = inf.tendencia_log10_soma_anual_2017_2025;
   if (soma) {
     h += `<h3>2. Tendência do total anual (log10 da soma de pés sobre o ano, 2017–2025)</h3>
       <p><b>O que testa:</b> se o volume anual total erradicado cresce, usando um valor por ano (o que evita a dependência entre ocorrências). 2026 fica fora por ser parcial.</p>
-      <p class="num">inclinação = ${nf(soma.slope,3)} (${nf((Math.pow(10,soma.slope)-1)*100)}% ao ano) · R² = ${nf(soma.r2,3)} · p = ${pv(soma.p)} · n = ${soma.n} anos</p>
-      <p><b>Interpretação:</b> com só ${soma.n} pontos e a queda de 2023, a tendência de alta ${soma.p < 0.05 ? "é" : "não é"} significativa (p = ${pv(soma.p)}). O crescimento visto no gráfico de linhas depende muito de 2024–2026, anos com mais registros na base.</p>`;
+      <p class="num">inclinação = ${nf(soma.slope,3)} (${nf((Math.pow(10,soma.slope)-1)*100)}% ao ano) · R² = ${nf(soma.r2,3)} · ${pEq(soma.p)} · n = ${soma.n} anos</p>
+      <p><b>Interpretação:</b> com só ${soma.n} pontos e a queda de 2023, a tendência de alta ${soma.p < 0.05 ? "é" : "não é"} significativa (${pEq(soma.p)}). O crescimento visto no gráfico de linhas depende muito de 2024–2026, anos com mais registros na base.</p>`;
   }
   const w1 = inf.welch_log10_nordeste_vs_sudeste_sul;
   if (w1) {
     h += `<h3>3. Teste t de Welch: Nordeste x Sudeste+Sul (log10 dos pés por ocorrência)</h3>
       <p><b>O que testa:</b> se a ocorrência típica do Nordeste é maior que a do Sudeste e Sul. O teste de Welch não exige variâncias iguais. Usa-se o logaritmo porque as quantidades são muito assimétricas.</p>
-      <p class="num">médias em log10: ${nf(w1.media1,2)} (≈ ${nf(Math.pow(10,w1.media1))} pés) x ${nf(w1.media2,2)} (≈ ${nf(Math.pow(10,w1.media2))} pés) · t = ${nf(w1.t,2)} · gl = ${nf(w1.df,1)} · p = ${pv(w1.p)} · n = ${w1.n1} x ${w1.n2}</p>
+      <p class="num">médias em log10: ${nf(w1.media1,2)} (≈ ${nf(Math.pow(10,w1.media1))} pés) x ${nf(w1.media2,2)} (≈ ${nf(Math.pow(10,w1.media2))} pés) · t = ${nf(w1.t,2)} · gl = ${nf(w1.df,1)} · ${pEq(w1.p)} · n = ${w1.n1} x ${w1.n2}</p>
       <p><b>Interpretação:</b> a diferença é grande e significativa: a ocorrência típica do Nordeste é cerca de ${nf(Math.pow(10, w1.media1 - w1.media2))} vezes a do Sudeste e Sul. Mas as duas regiões vêm de bases diferentes (operações rurais de grande porte x estufas urbanas de busca complementar), então o teste mede ao mesmo tempo diferença regional e diferença de modalidade de cultivo e de coleta.</p>`;
   }
   const w2 = inf.welch_log10_nordeste_vs_norte;
   if (w2) {
     h += `<h3>4. Teste t de Welch: Nordeste x Norte (log10 dos pés por ocorrência)</h3>
       <p><b>O que testa:</b> o mesmo, entre as duas regiões que vêm da mesma base de coleta, o que torna a comparação mais limpa.</p>
-      <p class="num">médias em log10: ${nf(w2.media1,2)} (≈ ${nf(Math.pow(10,w2.media1))} pés) x ${nf(w2.media2,2)} (≈ ${nf(Math.pow(10,w2.media2))} pés) · t = ${nf(w2.t,2)} · gl = ${nf(w2.df,1)} · p = ${pv(w2.p)} · n = ${w2.n1} x ${w2.n2}</p>
+      <p class="num">médias em log10: ${nf(w2.media1,2)} (≈ ${nf(Math.pow(10,w2.media1))} pés) x ${nf(w2.media2,2)} (≈ ${nf(Math.pow(10,w2.media2))} pés) · t = ${nf(w2.t,2)} · gl = ${nf(w2.df,1)} · ${pEq(w2.p)} · n = ${w2.n1} x ${w2.n2}</p>
       <p><b>Interpretação:</b> ${w2.p < 0.05 ? "a diferença é significativa a 5%" : "a diferença não é significativa a 5%"}: a ocorrência típica do Nordeste é cerca de ${nf(Math.pow(10, w2.media1 - w2.media2),1)} vezes a do Norte. Como as bases são as mesmas, este é o melhor indício de que a erradicação no Polígono da Maconha (sertão de PE e norte da BA) opera em escala maior que na Amazônia.</p>`;
   }
   const p = inf.pearson_log_pop_vs_log_pes_uf;
   if (p) {
     h += `<h3>5. Correlação de Pearson: população x pés erradicados por UF (log-log)</h3>
       <p><b>O que testa:</b> se UFs mais populosas erradicam mais pés. Se a erradicação fosse proporcional à população, r seria alto e a inclinação próxima de 1.</p>
-      <p class="num">r = ${nf(p.r,3)} · p = ${pv(p.p)} · n = ${p.n} UFs</p>
+      <p class="num">r = ${nf(p.r,3)} · ${pEq(p.p)} · n = ${p.n} UFs</p>
       <p><b>Interpretação:</b> associação fraca e não significativa. A erradicação não acompanha a demografia; ela se concentra em zonas de cultivo específicas (sertão nordestino, ilhas do São Francisco, Amazônia), independentemente do tamanho da UF.</p>`;
   }
   h += `<h3>Síntese</h3><p>A única diferença robusta é espacial: o Nordeste (e, dentro dele, Pernambuco e Bahia) tem ocorrências muito maiores que as demais regiões, mesmo controlando por população. As tendências temporais são fracas e dependem da cobertura recente. Para afirmar crescimento real, seria preciso uma base com cobertura homogênea no tempo (por exemplo, registros administrativos das polícias) ou um modelo com efeito de UF e de fonte.</p>`;
-  document.getElementById("inf").innerHTML = h;
+  el("inf").innerHTML = h;
 })();
 
-// ---------- tabela ----------
+// ================= 07. Estatística descritiva por UF =================
 (function tabela(){
   const cols = [["chave","UF"],["n","ocorr."],["soma","pés (soma)"],["media","média"],["dp","DP"],["cv","CV"],["mediana","mediana"],["q1","Q1"],["q3","Q3"],["min","mín"],["max","máx"],["pes_100k","pés/100 mil hab."]];
-  let h = "<tr>" + cols.map(c => `<th>${c[1]}</th>`).join("") + "</tr>";
+  let h = "<thead><tr>" + cols.map(c => `<th>${c[1]}</th>`).join("") + "</tr></thead><tbody>";
   D.desc_uf.forEach(d => {
     const cv = (d.dp != null && d.media) ? d.dp / d.media : null;
     h += "<tr>" + cols.map(([k]) => {
@@ -629,19 +984,60 @@ new Chart(document.getElementById("popx"), {
       return `<td>${v == null ? "–" : nf(v, 0)}</td>`;
     }).join("") + "</tr>";
   });
-  document.getElementById("tab").innerHTML = h;
+  el("tab").innerHTML = h + "</tbody>";
   const comCv = D.desc_uf.filter(d => d.dp != null && d.media).map(d => ({ uf: d.chave, cv: d.dp / d.media, media: d.media, mediana: d.mediana }));
   const maisCv = [...comCv].sort((a,b)=>b.cv-a.cv)[0];
   const acima1 = comCv.filter(d => d.cv > 1).length;
-  document.getElementById("leia-tab").innerHTML = `
+  el("leia-tab").innerHTML = `
     <p><b>Como ler:</b> média e desvio padrão (DP) descrevem o centro e a dispersão, mas são puxados por valores extremos. O coeficiente de variação (CV = DP/média) compara a dispersão entre UFs de escalas diferentes: CV acima de 1 significa que o DP supera a média, ou seja, a distribuição é muito assimétrica e a mediana descreve melhor a ocorrência típica. Q1 e Q3 delimitam a metade central.</p>
     <p><b>Interpretação:</b> ${acima1} das ${comCv.length} UFs com DP calculável têm CV maior que 1. O caso mais extremo é ${maisCv.uf} (CV = ${nf(maisCv.cv,2)}): média de ${nf(maisCv.media)} contra mediana de ${nf(maisCv.mediana)}, sinal de que uma ou poucas operações grandes puxam a média. Para comparar UFs, prefira a mediana e os quartis; para o volume total, a soma.</p>`;
 })();
-// A fonte do site chega depois do primeiro desenho: só então os gráficos passam a usá-la, para medir os rótulos certo
-if (document.fonts) document.fonts.ready.then(() => {
-  Chart.defaults.font.family = "'Inter','Segoe UI',system-ui,Arial,sans-serif";
-  Object.values(Chart.instances).forEach(c => c.update('none'));
+
+// ================= Desenho, tema, navegação e impressão =================
+// A fonte do site (Inter) chega pela rede. Os gráficos esperam por ela (até 3 s) antes do primeiro desenho:
+// o Chart.js guarda as medidas dos rótulos, e medidas feitas com a fonte provisória cortariam os nomes longos.
+let desenhado = false;
+const primeiroDesenho = () => { if (!desenhado) { desenhado = true; desenharTodos(false); } };
+const fonteCarregada = (document.fonts && document.fonts.load)
+  ? Promise.all(["400 12px Inter", "500 12px Inter", "600 12px Inter"].map(f => document.fonts.load(f))).catch(() => null)
+  : Promise.resolve();
+fonteCarregada.then(primeiroDesenho);
+setTimeout(() => { if (!desenhado) { primeiroDesenho(); fonteCarregada.then(() => desenharTodos(true)); } }, 3000);
+let temaDesenhado = document.documentElement.dataset.tema;
+new MutationObserver(() => {
+  const t = document.documentElement.dataset.tema;
+  if (t !== temaDesenhado) { temaDesenhado = t; if (desenhado) desenharTodos(true); }
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
+// Impressão sempre no tema claro (sem mudar a escolha guardada)
+let temaAntesDaImpressao = null;
+window.addEventListener("beforeprint", () => {
+  if (document.documentElement.dataset.tema === "claro") return;
+  temaAntesDaImpressao = document.documentElement.dataset.tema;
+  document.documentElement.dataset.tema = "claro"; temaDesenhado = "claro"; desenharTodos(true);
 });
+window.addEventListener("afterprint", () => {
+  if (!temaAntesDaImpressao) return;
+  document.documentElement.dataset.tema = temaAntesDaImpressao; temaDesenhado = temaAntesDaImpressao; temaAntesDaImpressao = null; desenharTodos(true);
+});
+// Seção visível destacada na barra de navegação
+(function navegacao(){
+  const links = [...document.querySelectorAll(".secoes a")];
+  const alvo = id => links.find(a => a.getAttribute("href") === "#" + id);
+  const obs = new IntersectionObserver(ents => ents.forEach(en => {
+    if (!en.isIntersecting) return;
+    links.forEach(a => a.classList.remove("ativo"));
+    const a = alvo(en.target.id);
+    if (!a) return;
+    a.classList.add("ativo");
+    // no celular a barra rola de lado: centraliza o item ativo, sem nunca rolar a página
+    const caixa = a.parentElement;
+    if (caixa.scrollWidth > caixa.clientWidth) {
+      const r = a.getBoundingClientRect(), rc = caixa.getBoundingClientRect();
+      caixa.scrollBy({ left: (r.left + r.width / 2) - (rc.left + rc.width / 2), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll("main .secao, #notas").forEach(s => obs.observe(s));
+})();
 </script>
 </body>
 </html>

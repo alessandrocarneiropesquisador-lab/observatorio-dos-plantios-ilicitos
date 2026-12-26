@@ -129,11 +129,16 @@ _norm_link = lambda col: col.astype(str).str.strip().str.lower().str.replace(r'#
 LINKS_DESCARTADOS = set()
 if os.path.exists(ARQ_EVENTOS_REPETIDOS):
     LINKS_DESCARTADOS = set(_norm_link(pd.read_csv(ARQ_EVENTOS_REPETIDOS, dtype=str)['link_descartado']))
-# Registros cuja matéria não foi localizada (registros_excluidos.csv): saem do Atlas até a fonte aparecer.
+# Registros retirados por decisão do pesquisador (registros_excluidos.csv): matéria não localizada ou
+# registro que mistura duas matérias. Com 'municipio' vazio sai a notícia inteira; preenchido, só aquele município.
 ARQ_EXCLUIDOS = 'registros_excluidos.csv'
-LINKS_EXCLUIDOS = set()
+LINKS_EXCLUIDOS, PARES_EXCLUIDOS = set(), set()
 if os.path.exists(ARQ_EXCLUIDOS):
-    LINKS_EXCLUIDOS = set(_norm_link(pd.read_csv(ARQ_EXCLUIDOS, dtype=str)['link']))
+    _exc = pd.read_csv(ARQ_EXCLUIDOS, dtype=str)
+    _exc['_mun'] = _exc.get('municipio', pd.Series('', index=_exc.index)).fillna('').str.strip().str.lower()
+    _exc['_link'] = _norm_link(_exc['link'])
+    LINKS_EXCLUIDOS = set(_exc.loc[_exc['_mun'] == '', '_link'])
+    PARES_EXCLUIDOS = set(zip(_exc.loc[_exc['_mun'] != '', '_link'], _exc.loc[_exc['_mun'] != '', '_mun']))
 # Alerta de Terra Indígena: lista conferida (matéria diz que foi em TI + TI confirmada na base da FUNAI).
 # Chave: link da notícia + município do ponto. Busca por palavra no texto não basta (gera falso alerta).
 ARQ_ALERTAS_TI = 'alertas_ti.csv'
@@ -313,9 +318,10 @@ _fora = _norm_link(df_mapa['Link de acesso']).isin(LINKS_DESCARTADOS)
 if _fora.any():
     logger.info(f"Eventos repetidos: {int(_fora.sum())} pontos retirados conforme '{ARQ_EVENTOS_REPETIDOS}'.")
     df_mapa = df_mapa[~_fora].copy()
-_sem_fonte = _norm_link(df_mapa['Link de acesso']).isin(LINKS_EXCLUIDOS)
+_lk = _norm_link(df_mapa['Link de acesso'])
+_sem_fonte = _lk.isin(LINKS_EXCLUIDOS) | pd.Series([(l, str(m).strip().lower()) in PARES_EXCLUIDOS for l, m in zip(_lk, df_mapa[col_alvo])], index=df_mapa.index)
 if _sem_fonte.any():
-    logger.info(f"Matéria não localizada: {int(_sem_fonte.sum())} pontos retirados conforme '{ARQ_EXCLUIDOS}'.")
+    logger.info(f"Registros excluídos: {int(_sem_fonte.sum())} pontos retirados conforme '{ARQ_EXCLUIDOS}'.")
     df_mapa = df_mapa[~_sem_fonte].copy()
 
 # Trava de repetição por ponto. A mesma notícia chega dos dois arquivos de origem com o campo
@@ -349,17 +355,21 @@ mapa = folium.Map(
 # Mapa-base (OpenStreetMap, escurecido por CSS em busca_mapa.html) só a partir do zoom 6. Na vista geral
 # fica apenas o contorno do Brasil e das UFs, sem nomes cortados pela máscara nem escondidos pelas folhas.
 folium.TileLayer('OpenStreetMap', name='Mapa-base', control=False, min_zoom=6).add_to(mapa)
+# Coordenada sob o cursor em graus decimais com vírgula e hemisfério (S/N, O/L); some quando o cursor sai do mapa
 MousePosition(
     position='bottomleft',
-    separator='  |  Long: ',
-    empty_string='Fora do Perímetro',
+    separator=' · ',
+    empty_string='',
     lng_first=False,
-    num_digits=6,
-    prefix='Lat: '
+    num_digits=4,
+    prefix='',
+    lat_formatter="function(n) { return Math.abs(n).toFixed(4).replace('.', ',') + '° ' + (n < 0 ? 'S' : 'N'); }",
+    lng_formatter="function(n) { return Math.abs(n).toFixed(4).replace('.', ',') + '° ' + (n < 0 ? 'O' : 'L'); }"
 ).add_to(mapa)
 mapa.get_root().html.add_child(folium.Element("<style>.leaflet-marker-pane { z-index: 600 !important; } .leaflet-tooltip-pane { z-index: 650 !important; } .leaflet-popup-pane { z-index: 700 !important; }</style>"))
 
 logger.info("A aplicar blecaute geométrico global...")
+CONTORNO_BR = []  # contorno do Brasil amostrado: o JS confere se algum painel cobre o país na vista geral
 try:
     url_br_hr = "https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson"
     br_geojson = requests.get(url_br_hr, timeout=20).json()
@@ -383,13 +393,17 @@ try:
         style_function=lambda x: {'color': '#5f7a6d', 'weight': 0.9, 'opacity': 0.8, 'fill': False, 'interactive': False, 'className': 'uf-linha'},
         control=False
     ).add_to(mapa)
+    _simpl = brasil_exato.simplify(0.02)
+    _anel = max(([_simpl] if _simpl.geom_type == 'Polygon' else list(_simpl.geoms)), key=lambda g: g.area).exterior
+    _n_anel = max(16, int(_anel.length / 0.25))  # um ponto a cada ~0,25°
+    CONTORNO_BR = [[round(_q.y, 2), round(_q.x, 2)] for _q in (_anel.interpolate(_i / _n_anel, normalized=True) for _i in range(_n_anel))]
 except Exception as e:
     logger.error(f"Erro ao isolar o Brasil: {e}")
 
 folium.Polygon(
     locations=[[-8.1, -40.2], [-7.5, -39.0], [-8.0, -37.8], [-9.2, -38.0], [-9.8, -39.5], [-9.2, -40.8]],
     color="#e0a83e", weight=1.5, dash_array="5 4", fill=True, fill_color="#e0a83e", fill_opacity=0.14, class_name="area-conc",
-    tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Área de Concentração Histórica</b></div>", sticky=False, direction='auto'),
+    tooltip=folium.Tooltip("<div class='dica dica-area'><b class='dica-tit'>Área de Concentração Histórica</b></div>", sticky=False, direction='auto'),
     control=False
 ).add_to(mapa)
 
@@ -401,7 +415,7 @@ if os.path.exists('rio_sao_francisco.geojson'):
     folium.GeoJson(
         _rio,
         style_function=lambda x: {'color': '#56aee2', 'weight': 2, 'opacity': 0.85, 'className': 'camada-rio'},
-        tooltip=folium.Tooltip("<div style='font-family: Arial; font-size: 11px;'><b>Rio São Francisco</b><br>Traçado: ANA, Base Hidrográfica Ottocodificada 2017</div>", sticky=True)
+        tooltip=folium.Tooltip("<div class='dica dica-rio'><b class='dica-tit'>Rio São Francisco</b>Traçado: ANA, Base Hidrográfica Ottocodificada 2017</div>", sticky=True)
     ).add_to(_camada_rio)
     # Demais rios e riachos que as matérias relacionam a erradicações (ANA, BHO 6). Estar na camada não gera
     # alerta fluvial: o alerta continua dependendo de alertas_fluviais.csv (plantio em ilha ou margem).
@@ -413,7 +427,7 @@ if os.path.exists('rio_sao_francisco.geojson'):
             folium.GeoJson(
                 _ft,
                 style_function=lambda x: {'color': '#56aee2', 'weight': 2, 'opacity': 0.85, 'className': 'camada-rio'},
-                tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px;'><b>{_pr['nome']}</b><br>Citado em: {_pr['local_citado']}<br>Traçado: ANA, Base Hidrográfica Ottocodificada (BHO 6)</div>", sticky=True)
+                tooltip=folium.Tooltip(f"<div class='dica dica-rio'><b class='dica-tit'>{_pr['nome']}</b>Citado em: {_pr['local_citado']}<br>Traçado: ANA, Base Hidrográfica Ottocodificada (BHO 6)</div>", sticky=True)
             ).add_to(_camada_rio)
 
 # Terras indígenas citadas nos alertas: polígonos oficiais da FUNAI (geometria simplificada para exibição)
@@ -426,7 +440,7 @@ if os.path.exists('tis_alerta.geojson'):
         folium.GeoJson(
             _ft,
             style_function=lambda x: {'color': '#e86057', 'weight': 1.5, 'fillColor': '#e86057', 'fillOpacity': 0.2, 'className': 'camada-ti'},
-            tooltip=folium.Tooltip(f"<div style='font-family: Arial; font-size: 11px; background: #fff3cd; color: #856404; padding: 8px; border-left: 4px solid #8b0000; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 35px; height: 35px; margin-right: 10px; border-radius: 3px;'><div><b>TERRA INDÍGENA {_pr['terra_indigena'].upper()}</b><br>{_pr['etnia']} · {_pr['fase']} (FUNAI)<br><i>{_pr['municipios']} / {_pr['uf']}</i></div></div>", sticky=False, direction='auto')
+            tooltip=folium.Tooltip(f"<div class='dica dica-ti'><img src='logo_funai.png' alt=''><div><b class='dica-tit'>Terra Indígena {_pr['terra_indigena']}</b>{_pr['etnia']} · {_pr['fase']} (FUNAI)<i>{_pr['municipios']} / {_pr['uf']}</i></div></div>", sticky=False, direction='auto')
         ).add_to(_camada_ti)
 
 # =========================================================================================
@@ -444,47 +458,76 @@ marker_cluster = MarkerCluster(name='Erradicações', showCoverageOnHover=False,
 PONTOS_SEM_MODALIDADE, CONTAGEM_MODALIDADE = [], {}
 BUSCA_PONTOS = []  # índice da barra de pesquisa (um item por ponto do mapa)
 # Célula vazia recebe o texto padrão. Não usar .replace('nan', ...): quebra palavras como "financiamento".
+# "X" na planilha marca campo sem informação na matéria: na ficha aparece como não informado.
 def _campo(linha, coluna, padrao):
     v = linha.get(coluna)
-    return padrao if pd.isna(v) or str(v).strip().lower() in ('', 'nan') else str(v)
+    return padrao if pd.isna(v) or str(v).strip().lower() in ('', 'nan', 'x') else str(v).strip()
+
+def _data_br(d):
+    """Só exibição: 9/7/2020 -> 09/07/2020."""
+    m = re.fullmatch(r'\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*', str(d))
+    return f"{int(m.group(1)):02d}/{int(m.group(2)):02d}/{m.group(3)}" if m else str(d)
+
+def _veiculo(v):
+    """Nome do veículo sem os sufixos da planilha ('- site de notícias', '200 anos')."""
+    if pd.isna(v) or str(v).strip().lower() in ('', 'nan', 'x'): return ''
+    t = re.sub(r'\s*-\s*(site de not[ií]cias|r[aá]dio online)\s*$', '', str(v).strip(), flags=re.I)
+    t = re.sub(r'^\d+\s+anos\s+|\s+\d+\s+anos$', '', t, flags=re.I)
+    return re.sub(r'\s+', ' ', t).strip(' -')
+
+_CONECTIVOS = {'de', 'da', 'do', 'das', 'dos', 'e', 'em'}
+def _titulo_pt(s):
+    """Maiúsculas de nome próprio sem as preposições: 'nova esperança do piriá' -> 'Nova Esperança do Piriá'."""
+    p = str(s).title().split(' ')
+    return ' '.join(w.lower() if i and w.lower() in _CONECTIVOS else w for i, w in enumerate(p))
+
+def _alerta(classe, icone, titulo, corpo):
+    """Aviso da ficha (o visual fica em busca_mapa.html)."""
+    return f"<div class='alerta {classe}'>{icone}<div><b class='alerta-tit'>{titulo}</b>{corpo}</div></div>"
+
 for index, row in df_mapa.iterrows():
-    local_base = str(row.get('municipio_lista', 'Desconhecido')).title()
+    local_base = _titulo_pt(row.get('municipio_lista', 'Desconhecido'))
     local_exato = f"{local_base} - {str(row.get('sigla_uf', '??'))}" 
     data_bruta = str(row.get('data', 'Sem data')).strip()
     data_op = f"{data_bruta.split('/')[1]}/{data_bruta.split('/')[0]}/{data_bruta.split('/')[2]}" if '/' in data_bruta and len(data_bruta.split('/')) == 3 and data_bruta.split('/')[0].isdigit() and int(data_bruta.split('/')[0]) <= 12 else data_bruta
     eh_complementar = pd.notna(row.get('origem_coleta'))
     if eh_complementar: data_op = data_bruta  # complementares já estão em dia/mês/ano
+    data_op = _data_br(data_op)
     bairro = row.get('bairro')
     if pd.notna(bairro) and str(bairro).strip(): local_exato = f"{str(bairro).strip()}, {local_exato}"
     tipo_cultivo = str(row.get('tipo_cultivo', '')) if pd.notna(row.get('tipo_cultivo')) else ''
-    alerta_extra = ""
+    alerta_judicial, meta = "", []
     if 'autorização judicial' in tipo_cultivo:
-        alerta_extra += "<div style='background: #e8f5e9; color: #1b5e20; padding: 10px; margin-bottom: 12px; border-left: 5px solid #2e7d32; font-family: Arial; font-size: 11px;'><b style='font-size: 12px;'>⚖️ CULTIVO COM AUTORIZAÇÃO JUDICIAL</b><br>Caso de fronteira entre o plantio lícito e a ação repressiva. Não entra na contagem de erradicação.</div>"
+        alerta_judicial = _alerta('alerta-judicial', "<span class='alerta-emoji'>⚖️</span>", 'Cultivo com autorização judicial',
+                                  'Caso de fronteira entre o plantio lícito e a ação repressiva. Não entra na contagem de erradicação.')
+    _veic = _veiculo(row.get('Veículo de imprensa'))
+    if _veic: meta.append(f"📰 <b>Veículo:</b> {_veic}")
     if eh_complementar:
         _coleta = 'inserção manual do pesquisador' if str(row.get('origem_coleta')).startswith('Inserção manual') else 'busca complementar dirigida'
         _prec = str(row.get('precisao_local')).strip() if pd.notna(row.get('precisao_local')) and str(row.get('precisao_local')).strip() else ('bairro' if pd.notna(row.get('lat_bairro')) else 'município')
-        alerta_extra += f"<div style='color: #555; font-family: Arial; font-size: 10px; margin-bottom: 8px;'><b>Precisão:</b> {_prec} · <b>Coleta:</b> {_coleta}</div>"
-
+        meta.append(f"<b>Precisão:</b> {_prec} · <b>Coleta:</b> {_coleta}")
     if pd.notna(row.get('local_preciso')) and row.get('local_preciso'):
-        alerta_extra += f"<div style='color: #000; font-family: Arial; font-size: 10px; margin-bottom: 8px;'>📌 <b>Posição do ponto:</b> {row['local_preciso']}</div>"
+        meta.append(f"📌 <b>Posição do ponto:</b> {row['local_preciso']}")
     instituicao = _campo(row, 'Instituição que efetuou a apreensao', 'Não informada')
     qtd = _campo(row, 'Quantidade de pés encontrados', 'Não especificado')
     prensado = _campo(row, 'quantidade prensada (embalada)', 'Não informada')
-    armas = _campo(row, 'armas apreendidas', 'Não informada')
+    armas = _campo(row, 'armas apreendidas', 'Não informado')
     titulo = _campo(row, 'Titulo da reportagem', 'Sem título')
     resumo = _campo(row, 'resumo', 'Resumo indisponível.')
     link = _campo(row, 'Link de acesso', '#')
     num_cidades = row.get('num_cidades_operacao', 1)
 
-    alerta_simultaneidade = f"<div style='background: #fdf5e6; color: #856404; padding: 10px; margin-bottom: 12px; border-left: 5px solid #d35400; font-family: Arial; font-size: 11px;'><b style='font-size: 12px;'>⚠️ ABRANGÊNCIA COMPARTILHADA</b><br>Operação abrangeu {num_cidades} municípios:<br><i>{str(row.get('municipios_envolvidos', ''))}</i></div>" if num_cidades > 1 else ""
+    alerta_simultaneidade = _alerta('alerta-abrangencia', "<span class='alerta-emoji'>⚠️</span>", 'Abrangência compartilhada',
+                                    f"Operação abrangeu {num_cidades} municípios:<i>{str(row.get('municipios_envolvidos', ''))}</i>") if num_cidades > 1 else ""
     
     # ---------------------------------------------------------------------------------
     # MOTOR DE VARREDURA PROFUNDA PARA ALERTA DE JURISDIÇÃO INDÍGENA
     # ---------------------------------------------------------------------------------
     _ti = ALERTAS_TI.get(_norm_link(pd.Series([row.get('Link de acesso', '')])).iloc[0] + '|' + str(row.get('municipio_match', '')).strip().lower())
     if _ti:
-        _obs_ti = f"<br><i style='font-size: 10px;'>{_ti['observacao']}</i>" if _ti.get('observacao') else ""
-        alerta_indigena = f"<div style='background: #ffe6e6; color: #721c24; padding: 10px; margin-bottom: 12px; border-left: 5px solid #8b0000; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><img src='logo_funai.png' style='width: 45px; height: 45px; margin-right: 12px; background: white; padding: 2px; border-radius: 50%; border: 1px solid #8b0000;'><div><b style='font-size: 12px;'>ALERTA DE JURISDIÇÃO: TERRITÓRIO ORIGINÁRIO</b><br>Operação estatal em Terra Indígena demarcada ou área de amortecimento. A assimetria institucional é crítica.<br><b>TI:</b> {_ti['terras_indigenas']} ({_ti['fase_funai']}, FUNAI){_obs_ti}</div></div>"
+        _obs_ti = f"<i>{_ti['observacao']}</i>" if _ti.get('observacao') else ""
+        alerta_indigena = _alerta('alerta-ti', "<img class='alerta-logo' src='logo_funai.png' alt='FUNAI'>", 'Alerta de jurisdição: território originário',
+                                  f"Operação estatal em Terra Indígena demarcada ou área de amortecimento. A assimetria institucional é crítica.<br><b>TI:</b> {_ti['terras_indigenas']} ({_ti['fase_funai']}, FUNAI){_obs_ti}")
     else:
         alerta_indigena = ""
     # ---------------------------------------------------------------------------------
@@ -492,13 +535,15 @@ for index, row in df_mapa.iterrows():
     _chave_ponto = _norm_link(pd.Series([row.get('Link de acesso', '')])).iloc[0] + '|' + str(row.get('municipio_match', '')).strip().lower()
     _fl = ALERTAS_FLUVIAIS.get(_chave_ponto)
     if _fl and _fl['tipo'] == 'fluvial':
-        _obs_fl = f"<br><i style='font-size: 10px;'>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
-        alerta_fluvial = f"<div style='background: #e6f2ff; color: #004085; padding: 10px; margin-bottom: 12px; border-left: 5px solid #0056b3; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><div style='font-size: 24px; margin-right: 12px;'>🚤</div><div><b style='font-size: 12px;'>ALERTA TÁTICO: OPERAÇÃO FLUVIAL</b><br>Intervenção em calha fluvial ou arquipélago. O isolamento geográfico potencializa a assimetria da força.{_obs_fl}</div></div>"
-        tag_fluvial = "<span style='color: #0056b3; font-weight: bold;'>🌊 Zona de Intervenção Fluvial</span><br>"
+        _obs_fl = f"<i>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
+        alerta_fluvial = _alerta('alerta-fluvial', "<span class='alerta-emoji'>🚤</span>", 'Alerta tático: operação fluvial',
+                                 f"Intervenção em calha fluvial ou arquipélago. O isolamento geográfico potencializa a assimetria da força.{_obs_fl}")
+        tag_fluvial = "<div class='dica-linha dica-fluvial'>🌊 Zona de Intervenção Fluvial</div>"
     elif _fl and _fl['tipo'] == 'embarcacao':
-        _obs_fl = f"<br><i style='font-size: 10px;'>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
-        alerta_fluvial = f"<div style='background: #eef3f7; color: #2c3e50; padding: 10px; margin-bottom: 12px; border-left: 5px solid #34495e; font-family: Arial; font-size: 11px; display: flex; align-items: center;'><div style='font-size: 24px; margin-right: 12px;'>⛴️</div><div><b style='font-size: 12px;'>APREENSÃO EM EMBARCAÇÃO</b><br>Droga em trânsito por via fluvial (barco, balsa). Não se trata de plantio.{_obs_fl}</div></div>"
-        tag_fluvial = "<span style='color: #34495e; font-weight: bold;'>⛴️ Apreensão em embarcação</span><br>"
+        _obs_fl = f"<i>{_fl['observacao']}</i>" if _fl.get('observacao') else ""
+        alerta_fluvial = _alerta('alerta-embarcacao', "<span class='alerta-emoji'>⛴️</span>", 'Apreensão em embarcação',
+                                 f"Droga em trânsito por via fluvial (barco, balsa). Não se trata de plantio.{_obs_fl}")
+        tag_fluvial = "<div class='dica-linha dica-embarcacao'>⛴️ Apreensão em embarcação</div>"
     else:
         alerta_fluvial, tag_fluvial = "", ""
 
@@ -508,11 +553,27 @@ for index, row in df_mapa.iterrows():
     _mod = _md['modalidade'] if _md else 'nao_informado'
     CONTAGEM_MODALIDADE[_mod] = CONTAGEM_MODALIDADE.get(_mod, 0) + 1
     _inferida = bool(_md) and _md['evidencia'] == 'inferida'
-    linha_modalidade = f"<div style='margin-bottom: 4px;'>🌱 <b>Modalidade:</b> {MODALIDADES[_mod][0]}" + ("<br><span style='color: #55645c; font-size: 11px;'>Inferida pelo contexto: a fonte não descreve o ambiente do cultivo.</span>" if _inferida else "") + "</div>"
+    nota_modalidade = "<small>Inferida pelo contexto: a fonte não descreve o ambiente do cultivo.</small>" if _inferida else ""
 
-    html_tooltip = f"<div style='font-family: Arial; font-size: 12px; padding: 6px; min-width: 300px; max-width: 450px; white-space: normal; line-height: 1.4; white-space: normal !important; overflow-wrap: break-word; word-break: normal;'><b style='color: #1a1a1a; font-size: 13px; text-transform: uppercase;'>📍 {local_exato}</b><hr style='margin:4px 0;'><span style='color: #555;'>Data: {data_op}</span><br>{tag_fluvial}<span style='color: #1a1a1a;'><b>🌿 Erradicação Reportada:</b> {qtd}</span><br><span style='color: #555;'>Modalidade: {MODALIDADES[_mod][0]}</span></div>"
-    
-    html_popup = f"<div style='font-family: Arial; width: 100%; max-width: 300px; font-size: 12px; line-height: 1.6; color: #333; overflow-wrap: break-word;'><h4 style='color: #1a1a1a; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; font-weight: 900;'>{titulo}</h4>{alerta_extra}{alerta_simultaneidade}{alerta_indigena}{alerta_fluvial}<div style='border-top: 2px solid #1a1a1a; border-bottom: 1px solid #ddd; padding: 10px 0; margin-bottom: 10px; font-size: 12px;'><div style='margin-bottom: 4px;'>📍 <b>Local:</b> {local_exato}</div><div style='margin-bottom: 4px;'>📅 <b>Data:</b> {data_op}</div><div style='margin-bottom: 4px;'>🚓 <b>Agência:</b> {instituicao}</div><div style='margin-bottom: 4px;'>🌿 <b>Pés Erradicados:</b> {qtd}</div>{linha_modalidade}<div style='margin-bottom: 4px;'>📦 <b>Maconha Prensada:</b> {prensado}</div><div style='margin-bottom: 4px;'><img src='pistola.png' style='width: 16px; height: auto; vertical-align: middle; margin-right: 4px; padding-bottom: 2px;'> <b>Armamento:</b> {armas}</div></div><div style='background: #f8f9fa; padding: 12px; margin: 10px 0; border-left: 4px solid #27ae60; max-height: 140px; overflow-y: auto; text-align: justify; font-size: 11px;'>{resumo}</div><a href='{link}' target='_blank' style='display: block; text-align: center; background: #1a1a1a; color: white; padding: 10px; text-decoration: none; font-weight: bold; border-radius: 4px; border: 1px solid #000;'>🔗 ACESSAR FONTE DOCUMENTAL</a></div>"
+    # Dica ao passar o mouse e ficha do ponto (classes; o visual fica em busca_mapa.html)
+    html_tooltip = (f"<div class='dica mod-{_mod}'><b class='dica-tit'>📍 {local_exato}</b>"
+                    f"<div class='dica-linha'>📅 {data_op}</div>{tag_fluvial}"
+                    f"<div class='dica-linha'>🌿 <b>Erradicação reportada:</b> {qtd}</div>"
+                    f"<div class='dica-mod'>{MODALIDADES[_mod][0]}</div></div>")
+    html_meta = f"<div class='ficha-meta'>{''.join(f'<div>{m}</div>' for m in meta)}</div>" if meta else ""
+    html_popup = (f"<div class='ficha mod-{_mod}'><h4>{titulo}</h4>"
+                  f"{alerta_judicial}{alerta_simultaneidade}{alerta_indigena}{alerta_fluvial}"
+                  "<dl class='ficha-dados'>"
+                  f"<div class='largo'><dt>📍 Local</dt><dd>{local_exato}</dd></div>"
+                  f"<div><dt>📅 Data</dt><dd>{data_op}</dd></div>"
+                  f"<div><dt>🌿 Pés erradicados</dt><dd>{qtd}</dd></div>"
+                  f"<div class='largo'><dt>🚓 Agência</dt><dd>{instituicao}</dd></div>"
+                  f"<div class='largo'><dt>🌱 Modalidade</dt><dd><span class='ficha-mod'>{MODALIDADES[_mod][0]}</span>{nota_modalidade}</dd></div>"
+                  f"<div><dt>📦 Maconha prensada</dt><dd>{prensado}</dd></div>"
+                  f"<div><dt><img src='pistola.png' alt=''> Armamento</dt><dd>{armas}</dd></div>"
+                  "</dl>"
+                  f"<div class='ficha-resumo'>{resumo}</div>{html_meta}"
+                  f"<a class='ficha-fonte' href='{link}' target='_blank' rel='noopener noreferrer'>🔗 Acessar fonte documental</a></div>")
 
     _mk = folium.Marker(
         location=[row['latitude'], row['longitude']], 
@@ -532,7 +593,7 @@ for index, row in df_mapa.iterrows():
         'k': ' '.join([NOME_UF.get(str(row.get('sigla_uf', '')), ''), instituicao, qtd,
                        _campo(row, 'localidade onde foi encontrado o plantio', ''), resumo[:500]] + _extra),
         'o': int(_m_data.group(3) + _m_data.group(2).zfill(2) + _m_data.group(1).zfill(2)) if _m_data else 0,
-        'mun': f"{str(row.get('municipio_match', '')).title()} - {str(row.get('sigla_uf', ''))}",
+        'mun': f"{_titulo_pt(row.get('municipio_match', ''))} - {str(row.get('sigla_uf', ''))}",
         'lat': float(row['latitude']), 'lon': float(row['longitude']),
     })
 
@@ -587,24 +648,34 @@ logger.info(f"Barra de pesquisa: {len(INDICE_BUSCA)} itens no índice ({len(BUSC
 # Fórmulas estruturais dos canabinoides (botão do dashboard); coordenadas do PubChem
 with open('moleculas.html', encoding='utf-8') as _f:
     FORMULAS = _f.read()
+# Números do cabeçalho e data da atualização (legenda)
+_fmt = lambda n: f"{n:,}".replace(',', '.')
+_anos_pts = sorted({_b['o'] // 10000 for _b in BUSCA_PONTOS if _b['o']})
+PERIODO = f"{_anos_pts[0]}–{_anos_pts[-1]}" if _anos_pts else ''
+N_PONTOS = len(BUSCA_PONTOS)
+N_MUNICIPIOS = len({_b['mun'] for _b in BUSCA_PONTOS if _b['mun'].rsplit(' - ', 1)[0].lower() in NOMES_IBGE})
+ATUALIZADO = pd.Timestamp.today().strftime('%d/%m/%Y')
+logger.info(f"Cabeçalho: {N_PONTOS} intervenções, {N_MUNICIPIOS} municípios, {PERIODO}; atualizado em {ATUALIZADO}.")
 elementos_interface = f"""
-    
-    <button class="botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
-
-    <div class="map-title">
-        <img src="brasil_flag.png" alt="Brasil" class="logo-brasil">
-        <a href="https://www2.ufjf.br/nevidh/?p=1290" target="_blank" rel="noopener noreferrer"
-           class="titulo-link" title="Abrir a página do Observatório dos Plantios Ilícitos no Brasil (NEVIDH/UFJF)">
-           <span>Atlas da Erradicação da Cannabis no Brasil</span>
-           <span class="titulo-seta" aria-hidden="true">↗</span>
-        </a>
+    <header class="marca" id="marca">
         <img src="nevidh_logo.png" alt="NEVIDH" class="logo-nevidh">
-    </div>
-    
-    <div class="rosa-ventos" id="rosaVentos" title="Clique para reenquadrar o Brasil">
-        <svg viewBox="0 0 120 120" width="56" height="56" aria-label="Rosa dos ventos">
-            <circle cx="60" cy="60" r="47" fill="none" stroke="var(--texto-2)" stroke-width="0.8"/>
-            <g id="rosaTicks" stroke="var(--texto-2)"></g>
+        <div class="marca-texto">
+            <a href="https://www2.ufjf.br/nevidh/?p=1290" target="_blank" rel="noopener noreferrer"
+               class="titulo-link" title="Abrir a página do Observatório dos Plantios Ilícitos no Brasil (NEVIDH/UFJF)">
+               <img src="brasil_flag.png" alt="" class="logo-brasil">
+               <span>Atlas da Erradicação da Cannabis no Brasil</span>
+               <span class="titulo-seta" aria-hidden="true">↗</span>
+            </a>
+            <div class="marca-sub"><b>{_fmt(N_PONTOS)}</b> intervenções<span class="sep">·</span><b>{_fmt(N_MUNICIPIOS)}</b> municípios<span class="sep">·</span>{PERIODO}</div>
+        </div>
+        <span class="marca-div" aria-hidden="true"></span>
+        <button class="botao-tema" id="botaoTema" type="button"><svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="ico-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
+    </header>
+
+    <div class="rosa-ventos" id="rosaVentos" role="button" tabindex="0" title="Clique para reenquadrar o Brasil" aria-label="Reenquadrar o Brasil">
+        <svg viewBox="0 0 120 120" width="56" height="56" aria-hidden="true">
+            <circle cx="60" cy="60" r="47" fill="none" stroke="var(--texto-3)" stroke-width="0.8"/>
+            <g id="rosaTicks" stroke="var(--texto-3)"></g>
             <polygon points="60,18 66,58 60,62 54,58" fill="var(--realce)"/>
             <polygon points="60,102 66,62 60,58 54,62" fill="var(--texto-2)"/>
             <polygon points="18,60 58,54 62,60 58,66" fill="var(--inativo)"/>
@@ -617,10 +688,11 @@ elementos_interface = f"""
     </div>
 
     <details class="painel-info" id="painelInfo" open>
-        <summary>Legenda e créditos</summary>
+        <summary><svg class="ico-leg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h2.5M4 12h2.5M4 17.5h2.5M10 6.5h10M10 12h10M10 17.5h10"/></svg>Legenda e créditos</summary>
         <div class="painel-corpo">
             <div class="leg-titulo">Intervenções por modalidade de cultivo</div>
             <div id="filtroModalidade">{FILTRO_MODALIDADE}</div>
+            <p class="leg-dica">Desmarque uma modalidade para ocultá-la no mapa.</p>
             <div class="leg-titulo">Áreas e rios</div>
             <div class="leg"><span><i class="q q-area"></i></span><span>Área de concentração histórica</span></div>
             <div class="leg"><span><i class="q q-ti"></i></span><span>Terra indígena citada (FUNAI)</span></div>
@@ -632,6 +704,7 @@ elementos_interface = f"""
                 <b>Parceiro:</b> Canabis Monitor<br>
                 NEVIDH - UFJF 2026
             </div>
+            <div class="atualizado">Dados atualizados em {ATUALIZADO}</div>
         </div>
     </details>
 
@@ -679,15 +752,17 @@ trava_centro_js = f"""
         if (map_instance.zoomControl) map_instance.zoomControl.setPosition('topright');
         // Vista geral: o maior zoom em que o Brasil inteiro cabe na tela, recalculado se a janela mudar
         var BRASIL = L.latLngBounds(L.latLng(-33.8, -74.0), L.latLng(5.3, -34.7));
-        map_instance.setMaxBounds(BRASIL.pad(0.15));
         map_instance.options.worldCopyJump = false;
         var zoomGeral = 4;
         function vistaGeral() {{
             var z = map_instance.getZoom(), eraGeral = z <= zoomGeral + 0.01;
-            var largo = window.innerWidth > 768;
+            var largo = window.innerWidth > 900;
             zoomGeral = Math.max(3, map_instance.getBoundsZoom(BRASIL, false, L.point(largo ? 160 : 16, largo ? 80 : 160)));
-            map_instance.options.minZoom = zoomGeral;
+            // O mínimo só sobe depois de reenquadrar: se subisse antes, o Leaflet (ao manter o mapa dentro dos limites)
+            // agendaria um zoom animado até o novo mínimo, que chega um quadro depois e desfaz a proteção da vista geral.
+            map_instance.options.minZoom = Math.min(map_instance.options.minZoom, zoomGeral);
             if (eraGeral || z < zoomGeral) reenquadrar();
+            map_instance.options.minZoom = zoomGeral;
         }}
         function reenquadrar() {{
             var a = map_instance.project(BRASIL.getSouthWest(), zoomGeral), b = map_instance.project(BRASIL.getNorthEast(), zoomGeral);
@@ -702,6 +777,45 @@ trava_centro_js = f"""
             }}
         }}
         vistaGeral(); reenquadrar();
+        // Limites de arrasto: o Brasil com folga de 15% de cada lado, medida em pixels da projeção do mapa, depois do primeiro
+        // enquadramento. Folga medida em graus puxaria o centro para o sul (a projeção estica as latitudes altas), e o Leaflet
+        // passaria a disputar o enquadramento com a vista geral, deixando o país fora do centro.
+        (function() {{
+            var pNE = map_instance.project(BRASIL.getNorthEast(), 0), pSW = map_instance.project(BRASIL.getSouthWest(), 0);
+            var fx = (pNE.x - pSW.x) * 0.15, fy = (pSW.y - pNE.y) * 0.15;
+            map_instance.setMaxBounds(L.latLngBounds(map_instance.unproject(L.point(pSW.x - fx, pSW.y + fy), 0),
+                                                     map_instance.unproject(L.point(pNE.x + fx, pNE.y - fy), 0)));
+        }})();
+        // Na vista geral nenhum painel pode cobrir o Brasil: se cobrir, a marca perde a linha de números e a legenda recolhe
+        var CONTORNO = {json.dumps(CONTORNO_BR, separators=(',', ':'))};
+        function cobreBrasil(el) {{
+            if (!el || !CONTORNO.length) return false;
+            var r = el.getBoundingClientRect(), c = map_instance.getContainer().getBoundingClientRect(), f = 6;
+            if (!r.width || !r.height) return false;
+            var dentro = false, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, ant = null;
+            for (var i = 0; i < CONTORNO.length; i++) {{
+                var p = map_instance.latLngToContainerPoint(CONTORNO[i]), x = p.x + c.left, y = p.y + c.top;
+                if (x >= r.left - f && x <= r.right + f && y >= r.top - f && y <= r.bottom + f) return true;
+                if (ant && ((ant.y > cy) !== (y > cy)) && (cx < (x - ant.x) * (cy - ant.y) / (y - ant.y) + ant.x)) dentro = !dentro;
+                ant = {{ x: x, y: y }};
+            }}
+            return dentro;
+        }}
+        // Se ainda houver painel sobre o país (tela estreita ou baixa), a vista geral recua 1/4 de zoom, até três vezes
+        var PAINEIS = ['#marca', '#buscaAtlas .busca-caixa', '#rosaVentos', '.leaflet-control-zoom', '#dashBtn', '.leaflet-control-layers', '#painelInfo', '.leaflet-control-scale', '.leaflet-control-attribution'];
+        function algumPainelSobre() {{ return PAINEIS.some(function(s) {{ return cobreBrasil(document.querySelector(s)); }}); }}
+        function protegerVistaGeral() {{
+            if (map_instance._animatingZoom || map_instance.getZoom() > zoomGeral + 0.01) return;
+            var marca = document.getElementById('marca'), leg = document.getElementById('painelInfo');
+            if (leg && leg.open && cobreBrasil(leg)) leg.open = false;
+            marca.classList.remove('compacta');
+            if (cobreBrasil(marca)) marca.classList.add('compacta');
+            for (var k = 0; k < 3 && algumPainelSobre(); k++) {{
+                zoomGeral -= 0.25; map_instance.options.minZoom = zoomGeral; reenquadrar();
+            }}
+            if (marca.classList.contains('compacta')) {{ marca.classList.remove('compacta'); if (cobreBrasil(marca)) marca.classList.add('compacta'); }}
+            if (window.posicionarFormulas) window.posicionarFormulas();
+        }}
         function mostrarBase() {{ map_instance.getContainer().classList.toggle('com-base', Math.round(map_instance.getZoom()) >= 6); }}
         map_instance.on('zoomend', mostrarBase); mostrarBase();
         // Mapa aproximado: o botão das moléculas some e a legenda recolhe; na vista geral, tudo volta como estava.
@@ -718,13 +832,27 @@ trava_centro_js = f"""
         map_instance.on('zoomend', gerenciar_trava_centro);
         map_instance.on('resize', vistaGeral);
         gerenciar_trava_centro();
-        if (window.innerWidth <= 768) document.getElementById('painelInfo').removeAttribute('open');
+        if (window.innerWidth <= 900) document.getElementById('painelInfo').removeAttribute('open');
+        protegerVistaGeral();
+        map_instance.on('resize', protegerVistaGeral);
+        // A fonte do site (Inter) chega pela rede e alarga a marca: quando ela termina de carregar, a vista geral é conferida de novo.
+        // fonts.ready sozinho não basta: pode resolver antes de a Inter começar a baixar.
+        function refazerVistaGeral() {{
+            if (map_instance._animatingZoom || map_instance.getZoom() > zoomGeral + 0.01) return;
+            vistaGeral(); protegerVistaGeral();
+        }}
+        if (document.fonts) {{
+            document.fonts.ready.then(refazerVistaGeral);
+            if (document.fonts.load) Promise.all(['400 13px Inter', '600 13px Inter', '700 13px Inter'].map(function(f) {{ return document.fonts.load(f); }}))
+                .then(refazerVistaGeral, function() {{}});
+            if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refazerVistaGeral);
+        }}
 
         // --- Popup: não fica sob o título nem cortado pela borda da tela ---
         function folga() {{
-            var largo = window.innerWidth > 760;
-            return {{ cima: L.point(20, largo ? 95 : 70),
-                      baixo: L.point(largo ? 265 : 20, largo ? 75 : 25) }};
+            var largo = window.innerWidth > 900;
+            return {{ cima: L.point(largo ? 24 : 10, largo ? 84 : 116),
+                      baixo: L.point(largo ? 84 : 56, largo ? 80 : 60) }};
         }}
         if (window.L && L.Popup && L.Popup.mergeOptions) {{
             L.Popup.mergeOptions({{ autoPan: true, keepInView: true,
@@ -753,8 +881,8 @@ trava_centro_js = f"""
         }}
         var rosa = document.getElementById('rosaVentos');
         if (rosa) {{
-            rosa.style.cursor = 'pointer';
             rosa.addEventListener('click', function() {{ reenquadrar(); }});
+            rosa.addEventListener('keydown', function(ev) {{ if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); reenquadrar(); }} }});
         }}
     }});
 </script>
@@ -762,5 +890,18 @@ trava_centro_js = f"""
 mapa.get_root().html.add_child(folium.Element(trava_centro_js))
 
 folium.LayerControl(position='bottomleft', collapsed=True).add_to(mapa)
+
+# Título da aba, descrição, ícone e idioma da página: o modelo de página do folium não traz nenhum dos quatro.
+# O ícone é a folha do cabeçalho do dashboard, embutida como SVG (não depende de arquivo à parte).
+ICONE_ABA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38 -57 76 76'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%237fd48f'/%3E%3Cstop offset='60%25' stop-color='%233f9a58'/%3E%3Cstop offset='100%25' stop-color='%2323693a'/%3E%3C/linearGradient%3E%3Cpath id='b' d='M0,0 L3.3,-6.6 6.0,-11.1 4.2,-10.7 6.7,-15.2 4.6,-14.7 6.9,-19.2 4.8,-18.8 6.8,-23.3 4.7,-22.8 6.4,-27.3 4.3,-26.8 5.7,-31.4 3.9,-30.9 4.9,-35.4 3.2,-35.0 3.9,-39.5 2.5,-39.0 2.9,-43.5 1.8,-43.0 1.8,-47.6 1.0,-47.1 0.9,-51.6 L0,-55 L-0.9,-51.6 -1.0,-47.1 -1.8,-47.6 -1.8,-43.0 -2.9,-43.5 -2.5,-39.0 -3.9,-39.5 -3.2,-35.0 -4.9,-35.4 -3.9,-30.9 -5.7,-31.4 -4.3,-26.8 -6.4,-27.3 -4.7,-22.8 -6.8,-23.3 -4.8,-18.8 -6.9,-19.2 -4.6,-14.7 -6.7,-15.2 -4.2,-10.7 -6.0,-11.1 -3.3,-6.6 Z'/%3E%3C/defs%3E%3Cline x1='0' y1='0' x2='1' y2='18' stroke='%234f9d5f' stroke-width='3' stroke-linecap='round'/%3E%3Cg fill='url(%23g)' stroke='%230c2415' stroke-width='1.2'%3E%3Cuse href='%23b' transform='rotate(-112) scale(0.34)'/%3E%3Cuse href='%23b' transform='rotate(112) scale(0.34)'/%3E%3Cuse href='%23b' transform='rotate(-74) scale(0.64)'/%3E%3Cuse href='%23b' transform='rotate(74) scale(0.64)'/%3E%3Cuse href='%23b' transform='rotate(-36) scale(0.88)'/%3E%3Cuse href='%23b' transform='rotate(36) scale(0.88)'/%3E%3Cuse href='%23b' transform='rotate(0) scale(1)'/%3E%3C/g%3E%3C/svg%3E"
+mapa.get_root().title = 'Atlas da Erradicação da Cannabis no Brasil · Observatório dos Plantios Ilícitos'
+mapa.get_root().header.add_child(folium.Element(
+    '<meta name="description" content="Atlas do Observatório dos Plantios Ilícitos (NEVIDH/UFJF): intervenções de '
+    'erradicação de plantios de cannabis noticiadas no Brasil, com terras indígenas, alertas fluviais e modalidade de cultivo.">'
+    f'<link rel="icon" type="image/svg+xml" href="{ICONE_ABA}">'))
 mapa.save('index.html')
+with open('index.html', 'rb') as f:
+    _pagina = f.read()
+with open('index.html', 'wb') as f:
+    f.write(_pagina.replace(b'<html>', b'<html lang="pt-BR">', 1))
 logger.info("Isolamento geométrico total estabelecido. Arquivo gerado: index.html")
